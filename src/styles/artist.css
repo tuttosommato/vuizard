@@ -175,14 +175,22 @@ main.artist-layout .artist-vis {
   position: relative;
 }
 
-/* room for the arrow that comes in at the corner, so it never lands on the title */
+/* A card is a link that works like the links with an arrow (.arrow-link, global.css). Its title
+   is the <a>, stretched over the whole card: underlined, with an arrow in the corner, at rest;
+   hovering or focusing the card takes the underline off and fills the arrow. The artists' links
+   inside the card are hovered on their own, and then the title goes back to its resting look. */
+
+/* room for the arrow in the corner, so it never lands on the title */
 .work-card .work-card-title:has(> .work-card-link) {
   padding-right: calc(var(--space-lg) + var(--space-md));
 }
 
 .work-card-link {
   color: inherit;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-skip-ink: all;
+  text-underline-offset: 3px;
 }
 
 /* An artwork's title takes up to two lines, then is cut with an ellipsis (the artists' names
@@ -213,14 +221,10 @@ main.artist-layout .artist-vis {
   z-index: 2;
 }
 
-/* hovering a link inside the card (an artist) hands the cues over to it: the title's underline
-   and the corner arrow go away meanwhile */
+/* hovering or focusing the card: no underline (not while one of its artists is hovered) */
 .work-card:hover:not(:has(.arrow-link:hover)) .work-card-link,
 .work-card-link:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-skip-ink: all;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 
 .work-card:has(.work-card-link:focus-visible) {
@@ -232,7 +236,8 @@ main.artist-layout .artist-vis {
   outline: none;
 }
 
-/* The arrow comes in as an outline (light arrow and border on the dark card) and, once there, fills --> light box, dark arrow. */
+/* The arrow in the corner: an outline at rest (light arrow and border on the dark card), filled on
+   hovering or focusing the card: light box, dark arrow */
 .work-card-open-arrow {
   position: absolute;
   top: var(--space-md);
@@ -243,36 +248,21 @@ main.artist-layout .artist-vis {
   border-radius: var(--radius-md);
   background-color: transparent;
   color: var(--color-text);
-  opacity: 0;
-  transform: translateX(-6px);
   pointer-events: none;
   transition:
-    opacity 0.2s ease,
-    transform 0.2s ease,
     background-color 0.2s ease,
     color 0.2s ease;
 }
 
 .work-card:hover:not(:has(.arrow-link:hover)) .work-card-open-arrow,
 .work-card:has(.work-card-link:focus-visible) .work-card-open-arrow {
-  opacity: 1;
-  transform: none;
   background-color: var(--color-text);
   color: var(--color-bg);
-  /* the fill starts when the box has arrived */
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease,
-    background-color 0.25s ease 0.15s,
-    color 0.25s ease 0.15s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .work-card-open-arrow,
-  .work-card:hover .work-card-open-arrow,
-  .work-card:has(.work-card-link:focus-visible) .work-card-open-arrow {
+  .work-card-open-arrow {
     transition: none;
-    transform: none;
   }
 }
 
