@@ -419,6 +419,12 @@ main.artist-layout .artist-vis {
   align-items: flex-start;
 }
 
+/* the artist whose page it is (the only name in a card that isn't a link, see ArrowLink's noLink):
+   in the text colour, as its attribution type is in its own */
+.work-card-attribution-authors .anonymous-artist {
+  color: var(--color-text);
+}
+
 .work-card-attributions-expanded {
   font-size: var(--text-sm);
 }
