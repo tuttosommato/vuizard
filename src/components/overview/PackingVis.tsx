@@ -665,6 +665,13 @@ export default function PackingVis({
   // the bubble under the pointer when it is on the bubble itself and not on an artist: its
   // artists stay as they are and the dots of the other schools dim
   const [focusedGroupKey, setFocusedGroupKey] = useState<string | null>(null);
+  // the bubbles that keep their outline when the others dim, with the bubbles holding them: the
+  // one under the pointer, and the ones inside it, or, over an artist's dot, those with a dot of
+  // the artist (null: no one dims)
+  const [focusedOutlines, setFocusedOutlines] = useState<{
+    keys: string[];
+    withInner: boolean;
+  } | null>(null);
 
   // Set up D3 zoom behavior on the SVG element and update the transform state
   useEffect(() => {
@@ -840,25 +847,30 @@ export default function PackingVis({
         prefix !== null && !dot.dataset.dotKey?.startsWith(prefix),
       );
     }
-    // the outlines of the other schools dim too, but not those holding the school focused or
-    // held by it
+    return () => dots.forEach((dot) => dot.classList.remove("outside-school"));
+  }, [focusedGroupKey, leafCircles]);
+
+  // The outlines of the schools dim too, whether the pointer is on a school or on an artist:
+  // all but the focused ones and those holding or held by them.
+  useEffect(() => {
     const bubbles =
       svgRef.current?.querySelectorAll<SVGElement>(".context-bubble");
     bubbles?.forEach((bubble) => {
       const key = bubble.dataset.groupKey ?? "";
       bubble.classList.toggle(
         "outside-school",
-        focusedGroupKey !== null &&
-          key !== focusedGroupKey &&
-          !key.startsWith(focusedGroupKey + ">") &&
-          !focusedGroupKey.startsWith(key + ">"),
+        focusedOutlines !== null &&
+          !focusedOutlines.keys.some(
+            (focused) =>
+              key === focused ||
+              (focusedOutlines.withInner && key.startsWith(focused + ">")) ||
+              focused.startsWith(key + ">"),
+          ),
       );
     });
-    return () => {
-      dots.forEach((dot) => dot.classList.remove("outside-school"));
+    return () =>
       bubbles?.forEach((bubble) => bubble.classList.remove("outside-school"));
-    };
-  }, [focusedGroupKey, leafCircles]);
+  }, [focusedOutlines, groupCircles]);
 
   const hoveredCircle = hoveredGroupKey
     ? groupCircles.find((c) => c.key === hoveredGroupKey)
@@ -890,10 +902,14 @@ export default function PackingVis({
                 onMouseEnter={() => {
                   setHoveredGroupKey(c.key);
                   setFocusedGroupKey(c.key);
+                  setFocusedOutlines({ keys: [c.key], withInner: true });
                 }}
                 onMouseLeave={() => {
                   setHoveredGroupKey((k) => (k === c.key ? null : k));
                   setFocusedGroupKey((k) => (k === c.key ? null : k));
+                  setFocusedOutlines((k) =>
+                    k?.withInner && k.keys[0] === c.key ? null : k,
+                  );
                 }}
               />
             );
@@ -971,12 +987,19 @@ export default function PackingVis({
                   onMouseEnter={(e) => {
                     highlightDot(c.id);
                     if (c.groupKey) setHoveredGroupKey(c.groupKey);
+                    setFocusedOutlines({
+                      keys: leafCircles.flatMap((d) =>
+                        d.id === c.id && d.groupKey ? [d.groupKey] : [],
+                      ),
+                      withInner: false,
+                    });
                     if (!isSelected)
                       showHoverTooltip(c.name, c.details, e.currentTarget);
                   }}
                   onMouseLeave={() => {
                     highlightDot(null);
                     setHoveredGroupKey((k) => (k === c.groupKey ? null : k));
+                    setFocusedOutlines(null);
                     hideArtistTooltip();
                   }}
                 />
