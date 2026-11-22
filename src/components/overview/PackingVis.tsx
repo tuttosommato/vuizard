@@ -43,7 +43,6 @@ type TreeNode =
 type PackedNode = HierarchyCircularNode<TreeNode>;
 
 type RenderCircle = { key: string; x: number; y: number; r: number };
-type GroupStats = { artists: number; attributions: number };
 type LeafRenderCircle = RenderCircle & {
   id: string;
   name: string;
@@ -162,42 +161,6 @@ function ZoomControls({
         {hint}
       </p>
     </>
-  );
-}
-
-// Same tooltip styling used elsewhere in the app (see .reason-tooltip in
-// work.css, used by DebateVis's AttributionsGroup) — a fixed-position
-// portal placed from the hovered bubble's own bounding rect (by PackingVis, through
-// `tooltipRef`, every time the zoom or pan moves the bubble), so it stays put on its bubble.
-function AreaTooltip({
-  label,
-  stats,
-  tooltipRef,
-}: {
-  label: string;
-  stats: GroupStats | undefined;
-  tooltipRef: React.RefObject<HTMLDivElement | null>;
-}) {
-  return createPortal(
-    <div
-      ref={tooltipRef}
-      className="reason-tooltip overview-tooltip"
-      style={{
-        position: "fixed",
-        transform: `translate(-50%, calc(-100% - ${TOOLTIP_GAP}px))`,
-      }}
-    >
-      <p className="tooltip-title">{label}</p>
-      {stats && (
-        <p className="tooltip-sub">
-          {stats.artists.toLocaleString("en")}{" "}
-          {stats.artists === 1 ? "artist" : "artists"} -{" "}
-          {stats.attributions.toLocaleString("en")}{" "}
-          {stats.attributions === 1 ? "attribution" : "attributions"}
-        </p>
-      )}
-    </div>,
-    document.body,
   );
 }
 
@@ -389,12 +352,47 @@ function labelLayout(
 
 const toRad = (deg: number) => (deg * Math.PI) / 180;
 
+// A curved arrow from `tail` to `tip`: a quadratic curve whose control point is the midpoint
+// pushed sideways (`bend` is a fraction of the length: positive turns it one way, negative the
+// other), and an arrowhead of two short strokes back from the tip along the curve's end
+// direction. The head is drawn apart from the line (not as a marker, which would show before
+// the line gets there) so it can appear at the end of the drawing.
+function curvedArrow(
+  tail: { x: number; y: number },
+  tip: { x: number; y: number },
+  bend: number,
+  headLength: number,
+): { line: string; head: string } {
+  const length = Math.hypot(tip.x - tail.x, tip.y - tail.y);
+  const control = {
+    x: (tail.x + tip.x) / 2 - ((tip.y - tail.y) / length) * bend * length,
+    y: (tail.y + tip.y) / 2 + ((tip.x - tail.x) / length) * bend * length,
+  };
+  const endLength = Math.hypot(tip.x - control.x, tip.y - control.y);
+  const back = {
+    x: (control.x - tip.x) / endLength,
+    y: (control.y - tip.y) / endLength,
+  };
+  const headPoint = (angle: number) => {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    return `${tip.x + headLength * (back.x * cos - back.y * sin)} ${tip.y + headLength * (back.x * sin + back.y * cos)}`;
+  };
+  return {
+    line: `M ${tail.x} ${tail.y} Q ${control.x} ${control.y} ${tip.x} ${tip.y}`,
+    head: `M ${headPoint(ANNOTATION_HEAD_ANGLE)} L ${tip.x} ${tip.y} L ${headPoint(-ANNOTATION_HEAD_ANGLE)}`,
+  };
+}
+
 function Annotations({
   circles,
   hidden,
+  fadedKey,
 }: {
   circles: RenderCircle[];
   hidden: boolean;
+  // the bubble hovered: its label is shown by GroupLabel, so its annotation steps aside
+  fadedKey: string | null;
 }) {
   const byKey = new Map(circles.map((c) => [c.key, c]));
   return (
@@ -416,16 +414,7 @@ function Annotations({
             x: c.x + (c.r + ANNOTATION_TIP_GAP) * Math.cos(landing),
             y: c.y + (c.r + ANNOTATION_TIP_GAP) * Math.sin(landing),
           };
-          // a quadratic curve: its control point is the arrow's midpoint pushed sideways
-          const length = Math.hypot(tip.x - tail.x, tip.y - tail.y);
-          const control = {
-            x:
-              (tail.x + tip.x) / 2 -
-              ((tip.y - tail.y) / length) * bend * length,
-            y:
-              (tail.y + tip.y) / 2 +
-              ((tip.x - tail.x) / length) * bend * length,
-          };
+          const arrow = curvedArrow(tail, tip, bend, ANNOTATION_HEAD_LENGTH);
           // where the text goes: as asked by `from`, or else away from the bubble
           const layout = from
             ? labelLayout(from, tail)
@@ -454,33 +443,20 @@ function Annotations({
                     ? "hanging"
                     : "middle") as "auto" | "middle" | "hanging",
               };
-          // the arrowhead: two short strokes back from the tip, along the curve's end
-          // direction. Drawn apart from the line (not as a marker, which would show before
-          // the line gets there) so it can appear at the end of the drawing.
-          const endLength = Math.hypot(tip.x - control.x, tip.y - control.y);
-          const back = {
-            x: (control.x - tip.x) / endLength,
-            y: (control.y - tip.y) / endLength,
-          };
-          const headPoint = (angle: number) => {
-            const cos = Math.cos(angle);
-            const sin = Math.sin(angle);
-            return `${tip.x + ANNOTATION_HEAD_LENGTH * (back.x * cos - back.y * sin)} ${tip.y + ANNOTATION_HEAD_LENGTH * (back.x * sin + back.y * cos)}`;
-          };
           return (
             // --i staggers the labels' drawing in (see overview.css)
-            <g key={key} style={{ "--i": index } as React.CSSProperties}>
+            <g
+              key={key}
+              className={key === fadedKey ? "faded" : undefined}
+              style={{ "--i": index } as React.CSSProperties}
+            >
               <path
                 className="annotation-arrow"
-                d={`M ${tail.x} ${tail.y} Q ${control.x} ${control.y} ${tip.x} ${tip.y}`}
+                d={arrow.line}
                 fill="none"
                 pathLength={1}
               />
-              <path
-                className="annotation-head"
-                d={`M ${headPoint(ANNOTATION_HEAD_ANGLE)} L ${tip.x} ${tip.y} L ${headPoint(-ANNOTATION_HEAD_ANGLE)}`}
-                fill="none"
-              />
+              <path className="annotation-head" d={arrow.head} fill="none" />
               <text
                 x={layout.x}
                 y={layout.y}
@@ -494,6 +470,73 @@ function Annotations({
           );
         },
       )}
+    </g>
+  );
+}
+
+const artistsLabel = (artists: number) =>
+  `${artists.toLocaleString("en")} ${artists === 1 ? "artist" : "artists"}`;
+
+// The name of the hovered school, with how many artists it holds, in the style of the
+// annotations: straight text just above the bubble's top, on the background of the overview's
+// tooltips. It lives in the zoom group, so it follows pan and zoom with no work of its own;
+// its size and gap are divided by the zoom scale (`scale`) so that it keeps the same size on
+// screen. The background is a rect round the text as measured, with its padding in `em`s.
+const GROUP_LABEL_GAP = 6; // viewBox units at scale 1
+const GROUP_LABEL_PAD_X = 0.6; // em
+const GROUP_LABEL_PAD_Y = 0.3; // em
+function GroupLabel({
+  circle,
+  label,
+  artists,
+  scale,
+}: {
+  circle: RenderCircle;
+  label: string;
+  artists: number;
+  scale: number;
+}) {
+  const textRef = useRef<SVGTextElement>(null);
+  const [box, setBox] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const count = ` - ${artistsLabel(artists)}`;
+  const text = label + count;
+  const fontSize = ANNOTATION_FONT_SIZE / scale;
+  const padX = GROUP_LABEL_PAD_X * fontSize;
+  const padY = GROUP_LABEL_PAD_Y * fontSize;
+  const y = circle.y - circle.r - GROUP_LABEL_GAP / scale - padY; // the text's baseline
+
+  // measured before the first paint, so the label never shows without its background
+  useLayoutEffect(() => {
+    const { x, y, width, height } = textRef.current!.getBBox();
+    setBox({ x, y, width, height });
+  }, [text, scale, circle.x, circle.y, circle.r]);
+
+  return (
+    <g className="group-label" aria-hidden="true">
+      {box && (
+        <rect
+          x={box.x - padX}
+          y={box.y - padY}
+          width={box.width + 2 * padX}
+          height={box.height + 2 * padY}
+          rx={0.25 * fontSize}
+        />
+      )}
+      <text
+        ref={textRef}
+        x={circle.x}
+        y={y}
+        textAnchor="middle"
+        fontSize={fontSize}
+      >
+        <tspan className="group-label-name">{label}</tspan>
+        <tspan className="group-label-count">{count}</tspan>
+      </text>
     </g>
   );
 }
@@ -576,6 +619,7 @@ export default function PackingVis({
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [transform, setTransform] = useState("translate(0, 0) scale(1)");
   const [isZoomedIn, setIsZoomedIn] = useState(false);
+  const [scale, setScale] = useState(1);
   const { selectedIds, toggle } = useOverviewSelection();
   // Selected authors + whoever co-occurs with all of them.
   const highlightedIds = useMemo(
@@ -617,24 +661,10 @@ export default function PackingVis({
     return () => registerHoverFocus(null);
   }, [coOccurrences]);
 
-  const groupCircleRefs = useRef<Map<string, SVGCircleElement>>(new Map());
   const [hoveredGroupKey, setHoveredGroupKey] = useState<string | null>(null);
-  const areaTooltipRef = useRef<HTMLDivElement>(null);
-
-  // Put the school tooltip at the top centre of the hovered bubble, and keep it there as the
-  // zoom or pan moves the bubble (`transform`): it is set straight on the element, no state,
-  // so that following a zoom doesn't cost another render of the 5,000+ dots. Before the
-  // first paint, so it never shows up at the wrong place.
-  useLayoutEffect(() => {
-    const tooltip = areaTooltipRef.current;
-    const bubble = hoveredGroupKey
-      ? groupCircleRefs.current.get(hoveredGroupKey)
-      : null;
-    if (!tooltip || !bubble) return;
-    const rect = bubble.getBoundingClientRect();
-    tooltip.style.left = `${rect.left + rect.width / 2}px`;
-    tooltip.style.top = `${rect.top}px`;
-  }, [hoveredGroupKey, transform]);
+  // the bubble under the pointer when it is on the bubble itself and not on an artist: its
+  // artists stay as they are and the dots of the other schools dim
+  const [focusedGroupKey, setFocusedGroupKey] = useState<string | null>(null);
 
   // Set up D3 zoom behavior on the SVG element and update the transform state
   useEffect(() => {
@@ -649,6 +679,7 @@ export default function PackingVis({
       .on("zoom", (event) => {
         const t = event.transform;
         setTransform(`translate(${t.x}, ${t.y}) scale(${t.k})`);
+        setScale(t.k);
         setIsZoomedIn(t.k > ZOOM_HINT_MAX_SCALE);
       });
 
@@ -701,13 +732,13 @@ export default function PackingVis({
 
   // Compute the circles to render for groups and leaves,
   // along with maps for nation and label lookups
-  const { groupCircles, leafCircles, nationByKey, labelByKey, statsByKey } =
+  const { groupCircles, leafCircles, nationByKey, labelByKey, artistsByKey } =
     useMemo(() => {
       const groupCircles: RenderCircle[] = [];
       const leafCircles: LeafRenderCircle[] = [];
       const nationByKey = new Map<string, string>();
       const labelByKey = new Map<string, string>();
-      const statsByKey = new Map<string, GroupStats>();
+      const artistsByKey = new Map<string, number>();
       for (const node of packedRoot.descendants()) {
         if (node.depth === 0) continue;
         const key = pathKey(node);
@@ -715,15 +746,13 @@ export default function PackingVis({
           groupCircles.push({ key, x: node.x, y: node.y, r: node.r });
           nationByKey.set(key, nationOf(node));
           labelByKey.set(key, schoolName(node.data.name));
-          // the artists in it (one with dots in two schools counts once in each, and once in
-          // the bubbles that hold both) and their attributions
+          // how many artists are in it (one with dots in two schools counts once in each, and
+          // once in the bubbles that hold both)
           const ids = new Set<string>();
           for (const leaf of node.leaves()) {
             if (leaf.data.type === "leaf") ids.add(leaf.data.id);
           }
-          let attributions = 0;
-          for (const id of ids) attributions += getTotal(artists[id]);
-          statsByKey.set(key, { artists: ids.size, attributions });
+          artistsByKey.set(key, ids.size);
         } else {
           // hovering an author dot shows the tooltip for
           // whichever bubble directly contains it
@@ -746,7 +775,13 @@ export default function PackingVis({
           });
         }
       }
-      return { groupCircles, leafCircles, nationByKey, labelByKey, statsByKey };
+      return {
+        groupCircles,
+        leafCircles,
+        nationByKey,
+        labelByKey,
+        artistsByKey,
+      };
     }, [packedRoot, artists]);
 
   // One artist can own more than one leaf circle (multiple cultural-
@@ -792,6 +827,43 @@ export default function PackingVis({
     [leafCircles, selectedIds],
   );
 
+  // Dim the dots outside the bubble focused. Straight on the elements (like hoverBus.ts does
+  // for an artist), so that it costs no render of the 5,000+ dots. Each dot's key is the path
+  // of its bubble followed by its own id.
+  useEffect(() => {
+    const dots = svgRef.current?.querySelectorAll<SVGElement>(".author-dot");
+    if (!dots) return;
+    const prefix = focusedGroupKey ? focusedGroupKey + ">" : null;
+    for (const dot of dots) {
+      dot.classList.toggle(
+        "outside-school",
+        prefix !== null && !dot.dataset.dotKey?.startsWith(prefix),
+      );
+    }
+    // the outlines of the other schools dim too, but not those holding the school focused or
+    // held by it
+    const bubbles =
+      svgRef.current?.querySelectorAll<SVGElement>(".context-bubble");
+    bubbles?.forEach((bubble) => {
+      const key = bubble.dataset.groupKey ?? "";
+      bubble.classList.toggle(
+        "outside-school",
+        focusedGroupKey !== null &&
+          key !== focusedGroupKey &&
+          !key.startsWith(focusedGroupKey + ">") &&
+          !focusedGroupKey.startsWith(key + ">"),
+      );
+    });
+    return () => {
+      dots.forEach((dot) => dot.classList.remove("outside-school"));
+      bubbles?.forEach((bubble) => bubble.classList.remove("outside-school"));
+    };
+  }, [focusedGroupKey, leafCircles]);
+
+  const hoveredCircle = hoveredGroupKey
+    ? groupCircles.find((c) => c.key === hoveredGroupKey)
+    : undefined;
+
   return (
     <div className="overview-vis-cnt" ref={visContainerRef}>
       <svg
@@ -805,11 +877,8 @@ export default function PackingVis({
             return (
               <circle
                 key={c.key}
-                ref={(el) => {
-                  if (el) groupCircleRefs.current.set(c.key, el);
-                  else groupCircleRefs.current.delete(c.key);
-                }}
                 className="context-bubble"
+                data-group-key={c.key}
                 cx={c.x}
                 cy={c.y}
                 r={c.r}
@@ -818,10 +887,14 @@ export default function PackingVis({
                 stroke={"var(--color-text)"}
                 strokeOpacity={0.6}
                 strokeWidth={1}
-                onMouseEnter={() => setHoveredGroupKey(c.key)}
-                onMouseLeave={() =>
-                  setHoveredGroupKey((k) => (k === c.key ? null : k))
-                }
+                onMouseEnter={() => {
+                  setHoveredGroupKey(c.key);
+                  setFocusedGroupKey(c.key);
+                }}
+                onMouseLeave={() => {
+                  setHoveredGroupKey((k) => (k === c.key ? null : k));
+                  setFocusedGroupKey((k) => (k === c.key ? null : k));
+                }}
               />
             );
           })}
@@ -911,7 +984,19 @@ export default function PackingVis({
             })}
           </g>
 
-          <Annotations circles={groupCircles} hidden={isZoomedIn} />
+          <Annotations
+            circles={groupCircles}
+            hidden={isZoomedIn}
+            fadedKey={hoveredGroupKey}
+          />
+          {hoveredCircle && (
+            <GroupLabel
+              circle={hoveredCircle}
+              label={labelByKey.get(hoveredCircle.key) ?? ""}
+              artists={artistsByKey.get(hoveredCircle.key) ?? 0}
+              scale={scale}
+            />
+          )}
         </g>
       </svg>
 
@@ -929,14 +1014,6 @@ export default function PackingVis({
         transform={transform}
         containerRef={visContainerRef}
       />
-
-      {hoveredGroupKey && (
-        <AreaTooltip
-          label={labelByKey.get(hoveredGroupKey) ?? ""}
-          stats={statsByKey.get(hoveredGroupKey)}
-          tooltipRef={areaTooltipRef}
-        />
-      )}
     </div>
   );
 }

@@ -124,7 +124,20 @@ svg.overview-vis {
   .author-dot:not(.hovered):not(.hover-related):not(.selected):not(
     .dimmed-by-selection
   ):not(.filtered-out) {
-  opacity: 0.55;
+  opacity: 0.4;
+}
+
+/* Hovering a school's bubble, not an artist in it: the dots and the outlines of the other
+   schools dim as when hovering an artist (PackingVis.tsx adds .outside-school to them). */
+.context-bubble.outside-school {
+  opacity: 0.4;
+}
+
+.author-dots-group
+  .author-dot.outside-school:not(.selected):not(.dimmed-by-selection):not(
+    .filtered-out
+  ) {
+  opacity: 0.4;
 }
 
 /* Hovering an artist (hoverBus.ts) does what selecting does: whoever appears with them stays
@@ -270,6 +283,39 @@ svg.overview-vis:active {
 
 .overview-annotations.hidden * {
   animation: none;
+}
+
+/* the annotation of the bubble hovered steps aside for its label (.group-label) */
+.overview-annotations > g {
+  transition: opacity 0.2s ease;
+}
+
+.overview-annotations > g.faded {
+  opacity: 0;
+}
+
+/* The name and artists of the hovered school, in the style of the annotations, on the
+   background of the overview's tooltips (without their border) */
+.group-label {
+  pointer-events: none;
+}
+
+.group-label rect {
+  fill: color-mix(in srgb, var(--color-bg) 90%, transparent);
+}
+
+.group-label text {
+  fill: var(--color-text-muted);
+}
+
+/* the school's name in the text colour, the number of artists stays muted */
+.group-label .group-label-name {
+  fill: var(--color-text);
+}
+
+/* the number of artists is smaller than the name */
+.group-label .group-label-count {
+  font-size: 0.8em;
 }
 
 .overview-annotations text {
