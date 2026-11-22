@@ -387,12 +387,12 @@ function curvedArrow(
 function Annotations({
   circles,
   hidden,
-  fadedKey,
+  fadedKeys,
 }: {
   circles: RenderCircle[];
   hidden: boolean;
-  // the bubble hovered: its label is shown by GroupLabel, so its annotation steps aside
-  fadedKey: string | null;
+  // the bubbles labelled by GroupLabel: their annotations step aside
+  fadedKeys: Set<string>;
 }) {
   const byKey = new Map(circles.map((c) => [c.key, c]));
   return (
@@ -447,7 +447,7 @@ function Annotations({
             // --i staggers the labels' drawing in (see overview.css)
             <g
               key={key}
-              className={key === fadedKey ? "faded" : undefined}
+              className={fadedKeys.has(key) ? "faded" : undefined}
               style={{ "--i": index } as React.CSSProperties}
             >
               <path
@@ -661,7 +661,6 @@ export default function PackingVis({
     return () => registerHoverFocus(null);
   }, [coOccurrences]);
 
-  const [hoveredGroupKey, setHoveredGroupKey] = useState<string | null>(null);
   // the bubble under the pointer when it is on the bubble itself and not on an artist: its
   // artists stay as they are and the dots of the other schools dim
   const [focusedGroupKey, setFocusedGroupKey] = useState<string | null>(null);
@@ -834,6 +833,32 @@ export default function PackingVis({
     [leafCircles, selectedIds],
   );
 
+  // The dot under the pointer: an artist in several schools has the others of its dots tell,
+  // in a tooltip like those of the selected artists, that it is there too.
+  const [hoveredDot, setHoveredDot] = useState<{
+    id: string;
+    key: string;
+  } | null>(null);
+  const linkedDots = useMemo(
+    () =>
+      hoveredDot && !selectedIds.has(hoveredDot.id) // a selected artist's dots have theirs
+        ? leafCircles
+            .filter((c) => c.id === hoveredDot.id && c.key !== hoveredDot.key)
+            .map((c) => ({
+              key: c.key,
+              id: c.id,
+              name: c.name,
+              details: ["The same artist also appears here"],
+            }))
+        : [],
+    [leafCircles, hoveredDot, selectedIds],
+  );
+
+  const allLabelledDots = useMemo(
+    () => [...selectedDots, ...linkedDots],
+    [selectedDots, linkedDots],
+  );
+
   // Dim the dots outside the bubble focused. Straight on the elements (like hoverBus.ts does
   // for an artist), so that it costs no render of the 5,000+ dots. Each dot's key is the path
   // of its bubble followed by its own id.
@@ -872,9 +897,10 @@ export default function PackingVis({
       bubbles?.forEach((bubble) => bubble.classList.remove("outside-school"));
   }, [focusedOutlines, groupCircles]);
 
-  const hoveredCircle = hoveredGroupKey
-    ? groupCircles.find((c) => c.key === hoveredGroupKey)
-    : undefined;
+  // The bubbles that get a label: the one under the pointer or, over an artist's dot, each one
+  // with a dot of the artist, so that the line between them says which schools it joins.
+  const labelledKeys = new Set(focusedOutlines?.keys);
+  const labelledCircles = groupCircles.filter((c) => labelledKeys.has(c.key));
 
   return (
     <div className="overview-vis-cnt" ref={visContainerRef}>
@@ -900,12 +926,10 @@ export default function PackingVis({
                 strokeOpacity={0.6}
                 strokeWidth={1}
                 onMouseEnter={() => {
-                  setHoveredGroupKey(c.key);
                   setFocusedGroupKey(c.key);
                   setFocusedOutlines({ keys: [c.key], withInner: true });
                 }}
                 onMouseLeave={() => {
-                  setHoveredGroupKey((k) => (k === c.key ? null : k));
                   setFocusedGroupKey((k) => (k === c.key ? null : k));
                   setFocusedOutlines((k) =>
                     k?.withInner && k.keys[0] === c.key ? null : k,
@@ -928,7 +952,7 @@ export default function PackingVis({
                 x2={edge.x2}
                 y2={edge.y2}
                 stroke="var(--color-text-muted)"
-                strokeWidth={1}
+                strokeWidth={1.25}
                 vectorEffect="non-scaling-stroke"
               />
             ))}
@@ -986,7 +1010,7 @@ export default function PackingVis({
                   }}
                   onMouseEnter={(e) => {
                     highlightDot(c.id);
-                    if (c.groupKey) setHoveredGroupKey(c.groupKey);
+                    setHoveredDot({ id: c.id, key: c.key });
                     setFocusedOutlines({
                       keys: leafCircles.flatMap((d) =>
                         d.id === c.id && d.groupKey ? [d.groupKey] : [],
@@ -998,8 +1022,8 @@ export default function PackingVis({
                   }}
                   onMouseLeave={() => {
                     highlightDot(null);
-                    setHoveredGroupKey((k) => (k === c.groupKey ? null : k));
                     setFocusedOutlines(null);
+                    setHoveredDot((d) => (d?.key === c.key ? null : d));
                     hideArtistTooltip();
                   }}
                 />
@@ -1010,16 +1034,17 @@ export default function PackingVis({
           <Annotations
             circles={groupCircles}
             hidden={isZoomedIn}
-            fadedKey={hoveredGroupKey}
+            fadedKeys={labelledKeys}
           />
-          {hoveredCircle && (
+          {labelledCircles.map((c) => (
             <GroupLabel
-              circle={hoveredCircle}
-              label={labelByKey.get(hoveredCircle.key) ?? ""}
-              artists={artistsByKey.get(hoveredCircle.key) ?? 0}
+              key={c.key}
+              circle={c}
+              label={labelByKey.get(c.key) ?? ""}
+              artists={artistsByKey.get(c.key) ?? 0}
               scale={scale}
             />
-          )}
+          ))}
         </g>
       </svg>
 
@@ -1033,7 +1058,7 @@ export default function PackingVis({
       <ArtistTooltip />
 
       <SelectedArtistLabels
-        dots={selectedDots}
+        dots={allLabelledDots}
         transform={transform}
         containerRef={visContainerRef}
       />
