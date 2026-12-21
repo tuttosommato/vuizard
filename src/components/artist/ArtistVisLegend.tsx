@@ -25,6 +25,44 @@ const legendLabelPropsLeft = {
   textAnchor: "end" as const,
 };
 
+// the "?" that leads to the explanation of the circles' position in the legend panel
+function PositionInfoTrigger({ cx, cy }: { cx: number; cy: number }) {
+  return (
+    <g
+      className="tier-info-trigger"
+      role="button"
+      tabIndex={0}
+      aria-label="How the position of the circles is read"
+      onClick={showPositionExplanation}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          showPositionExplanation();
+        }
+      }}
+    >
+      <circle
+        cx={cx}
+        cy={cy}
+        r={12}
+        fill="var(--color-bg)"
+        stroke="var(--color-text)"
+        strokeWidth={1.5}
+      />
+      <text
+        x={cx}
+        y={cy}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="var(--color-text)"
+        fontSize="var(--text-sm)"
+      >
+        ?
+      </text>
+    </g>
+  );
+}
+
 export default function ArtistVisLegend({
   nucleusRadius,
   nucleusOnly,
@@ -43,70 +81,47 @@ export default function ArtistVisLegend({
     <g transform={`translate(${VIS_CX}, ${VIS_CY})`}>
       {!nucleusOnly && (
         <>
-      {/* Arrow line */}
-      <line
-        x1={lineX}
-        y1={-TIER_IV + legendOffset}
-        x2={lineX}
-        y2={-(TIER_I + legendOffset)}
-        stroke="var(--color-text-muted)"
-        strokeWidth={1.5}
-        markerEnd="url(#arrow-muted)"
-        markerStart="url(#arrow-muted)"
-      />
-      <text
-        x={labelX}
-        y={-(TIER_I + TIER_II) / 2 + legendOffset * 2}
-        {...legendLabelPropsRight}
-        dominantBaseline="auto"
-      >
-        More direct relationship with the artist
-      </text>
-      <text
-        x={labelX}
-        y={-(TIER_III + TIER_IV) / 2 - legendOffset * 2}
-        {...legendLabelPropsRight}
-        dominantBaseline="mathematical"
-      >
-        Less direct relationship with the artist
-      </text>
-      {/* the "?" at the middle of the arrow: leads to the explanation in the legend panel */}
-      <g
-        className="tier-info-trigger"
-        role="button"
-        tabIndex={0}
-        aria-label="How the position of the circles is read"
-        onClick={showPositionExplanation}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            showPositionExplanation();
-          }
-        }}
-      >
-        <circle
-          cx={lineX + 24}
-          cy={-(TIER_I + TIER_IV) / 2}
-          r={12}
-          fill="var(--color-bg)"
-          stroke="var(--color-text)"
-          strokeWidth={1.5}
-        />
-        <text
-          x={lineX + 24}
-          y={-(TIER_I + TIER_IV) / 2}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fill="var(--color-text)"
-          fontSize="var(--text-sm)"
-        >
-          ?
-        </text>
-      </g>
+          {/* Arrow line */}
+          <line
+            x1={lineX}
+            y1={-TIER_IV + legendOffset}
+            x2={lineX}
+            y2={-(TIER_I + legendOffset)}
+            stroke="var(--color-text-muted)"
+            strokeWidth={1.5}
+            markerEnd="url(#arrow-muted)"
+            markerStart="url(#arrow-muted)"
+          />
+          <text
+            x={labelX}
+            y={-(TIER_I + TIER_II) / 2 + legendOffset * 2}
+            {...legendLabelPropsRight}
+            dominantBaseline="auto"
+          >
+            More direct relationship with the artist
+          </text>
+          <text
+            x={labelX}
+            y={-(TIER_III + TIER_IV) / 2 - legendOffset * 2}
+            {...legendLabelPropsRight}
+            dominantBaseline="mathematical"
+          >
+            Less direct relationship with the artist
+          </text>
+          {/* the "?" at the middle of the arrow: leads to the explanation in the legend panel */}
+          <PositionInfoTrigger cx={lineX + 24} cy={-(TIER_I + TIER_IV) / 2} />
         </>
       )}
+      {/* anonymous artists: the "?" sits on the dashed line above the nucleus, halfway between
+          the nucleus and the outer ring (at the nucleus' edge when there is no ring) */}
+      {nucleusOnly && (
+        <PositionInfoTrigger
+          cx={legendOffset * 4 + 12}
+          cy={-(nucleusRadius + (outerRingRadius ?? nucleusRadius)) / 2}
+        />
+      )}
       {/* Bracketed line */}
-{/*       <path
+      {/*       <path
         d={`M ${bracketX} ${TIER_II} L ${lineX} ${TIER_II} L ${lineX} ${TIER_IV} L ${bracketX} ${TIER_IV} M ${bracketX} ${TIER_III} L ${lineX} ${TIER_III}`}
         stroke="var(--color-text-muted)"
         strokeLinecap="square"
