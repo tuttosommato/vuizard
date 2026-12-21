@@ -186,8 +186,9 @@ while that artist is selected. */
   opacity: 1;
 }
 
-/* the right column: the artist cards, and below them (once something is selected) the
-   works of the selected artists, each scrolling in its own half */
+/* the right column: one list at a time, the artists or (once something is selected) the works
+   the selected artists share, under the selected artists and the tabs that switch between the
+   two lists */
 .overview-right {
   display: flex;
   flex-direction: column;
@@ -199,37 +200,64 @@ while that artist is selected. */
 .overview-cards-cnt {
   flex: 1 1 0;
   height: auto;
-  padding-left: calc(var(--space-lg) + var(--space-sm));
   overflow-x: hidden;
   overflow-y: scroll;
   gap: var(--space-md);
+  padding-left: calc((var(--space-lg) + var(--space-sm)));
 }
 
-/* the artist list ends in a fade while the works list sits below it */
-.overview-cards-cnt-faded {
-  mask-image: linear-gradient(
-    to bottom,
-    #000 calc(100% - var(--space-xl)),
-    transparent
-  );
+/* the selected artists and the tabs sit above the list, in line with its cards */
+.overview-selection,
+.overview-tabs {
+  flex: none;
+  margin: 0;
+  padding: var(--space-layout) var(--space-layout) 0 calc((var(--space-lg) + var(--space-sm)));;
+  list-style: none;
 }
 
-/* each list's heading stays put while its cards scroll under it: the panel's top padding
-   moves into the heading so nothing shows above it */
-.overview-cards-cnt {
+.overview-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding-top: var(--space-layout);
+  padding-bottom: var(--space-sm);
+}
+
+.overview-selection-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: 100%;
+  padding: var(--space-3xs) var(--space-sm);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.overview-selection-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-selection-chip:hover,
+.overview-selection-chip:focus-visible {
+  background-color: var(--color-text);
+  color: var(--color-bg);
+  outline: none;
+}
+
+/* the switch between the lists is the shared .button-switch, in line with the cards */
+.overview-tabs {
   padding-top: 0;
-}
-
-.overview-cards-cnt > .work-list-stats-title {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: var(--space-layout) 0 var(--space-sm);
-  background-color: var(--color-bg);
-}
-
-.overview-works-cnt > .work-list-stats-title {
-  padding-top: var(--space-md);
+  padding-bottom: var(--space-sm);
 }
 
 /* The vis pans by dragging its background: the dots, which are clickable, keep their pointer */

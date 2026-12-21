@@ -16,7 +16,8 @@ type OverviewSelectionContextValue = {
   clear: () => void;
 };
 
-const PRESERVE_SELECTION = ".author-dot, .packing-legend, .work-card, .about-overlay";
+const PRESERVE_SELECTION =
+  ".author-dot, .packing-legend, .work-card, .about-overlay, .overview-selection, .overview-tabs";
 
 const OverviewSelectionContext =
   createContext<OverviewSelectionContextValue | null>(null);
@@ -49,8 +50,12 @@ export function OverviewSelectionProvider({
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
-      const target = e.target instanceof Element ? e.target : null;
-      if (target?.closest(PRESERVE_SELECTION)) return;
+      // the path as it was when the click happened: a chip that deselects its artist is already
+      // gone from the page by the time this runs, so asking the target for its ancestors fails
+      const preserved = e
+        .composedPath()
+        .some((n) => n instanceof Element && n.matches(PRESERVE_SELECTION));
+      if (preserved) return;
       clear();
     };
     document.addEventListener("click", handleClick);

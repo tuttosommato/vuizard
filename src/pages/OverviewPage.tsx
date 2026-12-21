@@ -12,13 +12,14 @@ import {
   OverviewFilterProvider,
   useOverviewFilter,
 } from "@/stores/OverviewFilterContext";
+import Switch from "@/components/work/Switch";
 import ArtistCard from "@/components/overview/ArtistCard";
 import { getArtistTotal } from "@/utils/getArtistTotal";
 import {
   OverviewSelectionProvider,
   useOverviewSelection,
 } from "@/stores/OverviewSelectionContext";
-import SelectedWorksList from "@/components/overview/SelectedWorksList";
+import SelectedWorksList, { getSharedWorkIds } from "@/components/overview/SelectedWorksList";
 import { getHighlightedIds } from "@/utils/coOccurrences";
 import useAboutOverlay from "@/hooks/useAboutOverlay";
 import useIdleHoverDemo from "@/hooks/useIdleHoverDemo";
@@ -131,6 +132,15 @@ function OverviewPageContent({
 
   const { selectedIds, toggle, triggerNewSelection } = useOverviewSelection();
   const cardsRef = useRef<HTMLDivElement>(null);
+
+  // The right column is one list at a time: the artists, or (with something selected) the works
+  // the selected artists share. Without a selection it is always the artists.
+  const [listTab, setListTab] = useState<"artists" | "works">("artists");
+  if (selectedIds.size === 0 && listTab !== "artists") setListTab("artists");
+  const sharedWorkIds = useMemo(
+    () => getSharedWorkIds(artists, selectedIds),
+    [artists, selectedIds],
+  );
 
   // a new selection puts its card at the top of the list: go up to it, whatever the scroll
   useEffect(() => {
@@ -270,28 +280,65 @@ function OverviewPageContent({
           <PackingVis artists={artists} coOccurrences={coOccurrences} />
         </div>
         <div className="overview-right">
+          {selectedIds.size > 0 && (
+            <>
+              {/* the selected artists, each removable: the selection stays in view whichever
+                  list is shown */}
+              <ul className="overview-selection" aria-label="Selected artists">
+                {[...selectedIds].map((id) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      className="overview-selection-chip"
+                      aria-label={`Deselect ${artists[id]?.name}`}
+                      onClick={() => toggle(id)}
+                    >
+                      <span className="overview-selection-name">
+                        {artists[id]?.name}
+                      </span>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="overview-tabs">
+                <Switch
+                  currentState={listTab}
+                  setNewState={setListTab}
+                  options={[
+                    {
+                      value: "artists",
+                      label: `Artists ${visibleArtists.length.toLocaleString("en")}`,
+                    },
+                    {
+                      value: "works",
+                      label: `Works ${sharedWorkIds.length.toLocaleString("en")}`,
+                    },
+                  ]}
+                />
+              </div>
+            </>
+          )}
           <div
             ref={cardsRef}
-            className={
-              "overview-cards-cnt page-side-panel" +
-              (selectedIds.size > 0 ? " overview-cards-cnt-faded" : "")
-            }
+            className="overview-cards-cnt page-side-panel"
           >
-            <h3 className="work-list-stats-title">{artistsTitle}</h3>
-            {visibleArtists.map((artist) => (
-              <ArtistCard key={artist.id} artist={artist} />
-            ))}
-          </div>
-          {/* with a selection the artist list gives its bottom half to the works */}
-          {selectedIds.size > 0 && (
-            <div className="overview-cards-cnt overview-works-cnt page-side-panel">
+            {listTab === "works" && selectedIds.size > 0 ? (
               <SelectedWorksList
                 key={[...selectedIds].join(",")}
                 artists={artists}
                 selectedIds={selectedIds}
+                workIds={sharedWorkIds}
               />
-            </div>
-          )}
+            ) : (
+              <>
+                <h3 className="work-list-stats-title">{artistsTitle}</h3>
+                {visibleArtists.map((artist) => (
+                  <ArtistCard key={artist.id} artist={artist} />
+                ))}
+              </>
+            )}
+          </div>
         </div>
       </main>
     </>

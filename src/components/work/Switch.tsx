@@ -1,3 +1,5 @@
+import "@/styles/work.css"; // the switch's styles (.button-switch), also used by the overview
+
 export default function Switch<T extends string>({
   currentState,
   setNewState,

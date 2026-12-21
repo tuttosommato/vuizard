@@ -6,29 +6,35 @@ import WorkCardBody from "@/components/WorkCardBody";
 
 const PAGE_SIZE = 100;
 
-// The works all the selected artists appear in together, a page at a time: an artist can
-// have ~1,000 of them. Remounted (keyed) by the parent whenever the selection changes.
+// The works all the selected artists appear in together: only the works every selected artist
+// appears in.
+export function getSharedWorkIds(
+  artists: Record<string, Artist>,
+  selectedIds: Set<string>,
+): string[] {
+  let shared: string[] | null = null;
+  for (const id of selectedIds) {
+    const own = new Set(
+      Object.values(artists[id]?.stats ?? {}).flatMap((s) => s.works),
+    );
+    shared = shared ? shared.filter((w) => own.has(w)) : [...own];
+  }
+  return shared ?? [];
+}
+
+// Those works, a page at a time: an artist can have ~1,000 of them. Remounted (keyed) by the
+// parent whenever the selection changes.
 export default function SelectedWorksList({
   artists,
   selectedIds,
+  workIds,
 }: {
   artists: Record<string, Artist>;
   selectedIds: Set<string>;
+  workIds: string[];
 }) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [worksById, setWorksById] = useState<Map<string, WorkItem>>(new Map());
-
-  // only the works every selected artist appears in
-  const workIds = useMemo(() => {
-    let shared: string[] | null = null;
-    for (const id of selectedIds) {
-      const own = new Set(
-        Object.values(artists[id]?.stats ?? {}).flatMap((s) => s.works),
-      );
-      shared = shared ? shared.filter((w) => own.has(w)) : [...own];
-    }
-    return shared ?? [];
-  }, [artists, selectedIds]);
 
   const visibleIds = useMemo(
     () => workIds.slice(0, visibleCount),
