@@ -116,13 +116,10 @@ const otherQualifiers = (
 export default function ArtistLegend({
   multiplier,
   nucleusOnly = false,
-  outerRing = false,
 }: {
   multiplier: number;
   // anonymous artists: no tier rings, so position only tells documented from interpreted
   nucleusOnly?: boolean;
-  // anonymous artists whose vis has an outer ring for dots with a relation qualifier
-  outerRing?: boolean;
 }) {
   const {
     sizeValues,
@@ -284,16 +281,13 @@ export default function ArtistLegend({
                 whether the attribution rests on{" "}
                 <span className="keyword">documentation</span> (above the dashed
                 line) or on <span className="keyword">interpretation</span>{" "}
-                (below it).
-                {outerRing && (
-                  <>
-                    {" "}
-                    The <span className="keyword">outer ring</span> holds the
-                    attributions that carry a{" "}
-                    <span className="keyword">relation qualifier</span>, explained
-                    below.
-                  </>
-                )}
+                (below it). Circles in the <span className="keyword">nucleus</span>{" "}
+                are attributions to this anonymous artist as the author of the
+                work. The single <span className="keyword">outer ring</span>{" "}
+                holds the attributions that carry a{" "}
+                <span className="keyword">qualifier</span> stating that the work
+                is a copy of another work (<em>copia da</em>) or a forgery (
+                <em>falso</em>) made by this anonymous artist.
               </>
             ) : (
               <>
@@ -316,18 +310,7 @@ export default function ArtistLegend({
               </>
             )}
           </p>
-          {nucleusOnly ? (
-            <ul className="qualifier-list">
-              {assistantTo}
-              {workshopOf}
-              {circleOf}
-              {followerOf}
-              {schoolOf}
-              {mannerOf}
-              {after}
-              {otherQualifiers}
-            </ul>
-          ) : (
+          {nucleusOnly ? null : (
             <ol className="qualifier-list qualifier-levels">
               <li>
                 <span className="keyword">The artist and collaborating anonyms</span>
@@ -362,22 +345,19 @@ export default function ArtistLegend({
               </li>
             </ol>
           )}
-          <p className="circle-legend-note">
-            Any of these relations can also carry{" "}
-            <span className="keyword">uncertainty</span>, when the unidentified
-            hand is only probably related to the named artist. Such records are
-            rarer, and are marked as in the{" "}
-            <span className="keyword">attribution uncertainty</span> key above.
-            {!nucleusOnly && (
-              <>
-                {" "}
-                A work with several attributions naming the artist appears as{" "}
-                <span className="keyword">several circles</span>, which are
-                connected when you <span className="keyword">hover</span> or{" "}
-                <span className="keyword">select</span> one.
-              </>
-            )}
-          </p>
+          {!nucleusOnly && (
+            <p className="circle-legend-note">
+              Any of these relations can also carry{" "}
+              <span className="keyword">uncertainty</span>, when the
+              unidentified hand is only probably related to the named artist.
+              Such records are rarer, and are marked as in the{" "}
+              <span className="keyword">attribution uncertainty</span> key
+              above. A work with several attributions naming the artist appears
+              as <span className="keyword">several circles</span>, which are
+              connected when you <span className="keyword">hover</span> or{" "}
+              <span className="keyword">select</span> one.
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -333,7 +333,6 @@ function ArtistPageContent({
         <ArtistLegend
           multiplier={multiplier}
           nucleusOnly={isAnonymous}
-          outerRing={outerRingRadius !== null}
         />
       </div>
       <ArtistVis
