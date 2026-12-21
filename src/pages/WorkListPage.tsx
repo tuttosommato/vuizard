@@ -9,7 +9,7 @@ import type { WorksIndex, WorkItem } from "@/types/works";
 import "@/styles/shared.css";
 import "@/styles/artist.css";
 import WorkCardBody from "@/components/WorkCardBody";
-import { CardTitle } from "@/components/CardLink";
+import CardSkeleton, { SKELETON_COUNT } from "@/components/CardSkeleton";
 
 const PAGE_SIZE = 100;
 
@@ -115,21 +115,24 @@ export default function WorksListPage() {
         />
       </div>
       <div className="list-page-content">
-        <div className="card-grid-2col">
-          {visibleFiltered.map(([id, label]) => {
+        <div className="card-grid-2col" aria-busy={index === null}>
+          {index === null &&
+            Array.from({ length: SKELETON_COUNT }, (_, i) => (
+              <CardSkeleton key={i} kind="work" index={i} />
+            ))}
+          {visibleFiltered.map(([id], i) => {
             const workItem = worksById.get(id);
-            return (
+            // a card whose data is still on its way is a placeholder, not a bare title
+            return workItem ? (
               <div key={id} className="work-card">
-                {workItem ? (
-                  <WorkCardBody
-                    workItem={workItem}
-                    isList={true}
-                    to={`/work/${id}`}
-                  />
-                ) : (
-                  <CardTitle to={`/work/${id}`}>{label}</CardTitle>
-                )}
+                <WorkCardBody
+                  workItem={workItem}
+                  isList={true}
+                  to={`/work/${id}`}
+                />
               </div>
+            ) : (
+              <CardSkeleton key={id} kind="work" index={i} />
             );
           })}
         </div>

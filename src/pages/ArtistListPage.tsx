@@ -4,6 +4,7 @@ import type { Artist } from "@/types/artists";
 import "@/styles/shared.css";
 import "@/styles/artist.css";
 import ArtistCardBody from "@/components/ArtistCardBody";
+import CardSkeleton, { SKELETON_COUNT } from "@/components/CardSkeleton";
 
 const PAGE_SIZE = 100;
 
@@ -46,7 +47,6 @@ export default function ArtistsListPage() {
     });
   }, [artists, query]);
 
-
   if (query !== prevQuery) {
     setPrevQuery(query);
     setVisibleCount(PAGE_SIZE);
@@ -71,7 +71,11 @@ export default function ArtistsListPage() {
         />
       </div>
       <div className="list-page-content">
-        <div className="card-grid-2col">
+        <div className="card-grid-2col" aria-busy={artists === null}>
+          {artists === null &&
+            Array.from({ length: SKELETON_COUNT }, (_, i) => (
+              <CardSkeleton key={i} kind="artist" index={i} />
+            ))}
           {visibleFiltered.map((artist) => (
             <div key={artist.id} className="work-card">
               <ArtistCardBody artist={artist} to={`/artist/${artist.id}`} />

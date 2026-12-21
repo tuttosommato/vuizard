@@ -513,3 +513,66 @@ input[type="search"].list-page-search:focus {
     animation: none;
   }
 }
+
+/* CardSkeleton.tsx: the placeholders of the cards of the lists, while their data is on its way.
+   Each card pulses on and off, out of step with the others (--i, its place in the list: a
+   negative delay starts it part-way round), like the frames of the image previews. */
+.work-card.card-skeleton {
+  cursor: default;
+  pointer-events: none;
+  animation: loading-pulse 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.3s);
+}
+
+/* the bars and the image frame: the same muted fill as the image previews' frame */
+.card-skeleton-bar,
+.card-skeleton-image {
+  background-color: var(--color-text-muted);
+  opacity: 0.25;
+  border-radius: var(--radius-sm);
+}
+
+/* a bar is shorter than the line it sits in, so that the lines don't run into one block */
+.card-skeleton-bar {
+  display: inline-block;
+  vertical-align: middle;
+  height: 0.7em;
+  max-width: 100%;
+}
+
+.card-skeleton-image {
+  aspect-ratio: 3 / 4;
+}
+
+/* the title and the number of attributions are set in the sizes of the real ones */
+.card-skeleton-title {
+  font-size: var(--text-base);
+  margin: 0;
+}
+
+.work-card .work-card-description > p {
+  margin: 0;
+}
+
+.card-skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+}
+
+.card-skeleton-rows .card-skeleton-bar {
+  display: block;
+  height: 1em;
+}
+
+.card-skeleton-count {
+  margin: 0;
+  width: 30%; /* the bar in it fills it: a flex item would shrink to nothing */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-card.card-skeleton {
+    animation: none;
+  }
+}
