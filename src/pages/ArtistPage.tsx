@@ -189,7 +189,12 @@ function ArtistPageContent({
   const listRef = useRef<HTMLDivElement>(null);
   const artistVisRef = useRef<ArtistVisHandle>(null);
   const { selectedIds, triggerNewSelection } = useArtistSelection();
-  const { isWorkFilteredOut, isAttributionFilteredOut } = useArtistFilter();
+  const {
+    isWorkFilteredOut,
+    isAttributionFilteredOut,
+    acceptanceRange,
+    handleAcceptanceFilter,
+  } = useArtistFilter();
 
   // the works selected in the visualisation come first, in the order they were selected (as the
   // overview's artists do); then the others, with the ones the filters leave out last, each
@@ -354,13 +359,24 @@ function ArtistPageContent({
             </h3>
             <p className="work-list-stats">
               Includes{" "}
-              <span className="work-list-n-accepted">
+              {/* the two tags are the legend's accepted/discarded filters too */}
+              <button
+                type="button"
+                className="work-list-n-accepted"
+                aria-pressed={!acceptanceRange.has("accepted")}
+                onClick={() => handleAcceptanceFilter("accepted")}
+              >
                 {acceptedWorksCount} accepted
-              </span>{" "}
+              </button>{" "}
               and{" "}
-              <span className="work-list-n-discarded">
+              <button
+                type="button"
+                className="work-list-n-discarded"
+                aria-pressed={!acceptanceRange.has("discarded")}
+                onClick={() => handleAcceptanceFilter("discarded")}
+              >
                 {discardedWorksCount} discarded
-              </span>{" "}
+              </button>{" "}
               attributions.
             </p>
           </div>

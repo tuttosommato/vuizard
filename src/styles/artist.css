@@ -139,6 +139,47 @@ main.artist-layout .artist-vis {
   color: var(--color-bg);
 }
 
+/* The two tags are the filters of the accepted and discarded attributions, like the legend's
+   (ArtistPage.tsx): pressed (the default) they are filled; when that status is filtered out they
+   are an outline, and the cards and circles of that status dim, as with the legend. */
+button.work-list-n-accepted,
+button.work-list-n-discarded {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+
+button.work-list-n-accepted:hover,
+button.work-list-n-discarded:hover {
+  filter: brightness(1.12);
+}
+
+button.work-list-n-accepted:focus-visible,
+button.work-list-n-discarded:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+button.work-list-n-accepted[aria-pressed="false"],
+button.work-list-n-discarded[aria-pressed="false"] {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+button.work-list-n-accepted[aria-pressed="false"] {
+  color: var(--color-accepted);
+}
+
+button.work-list-n-discarded[aria-pressed="false"] {
+  color: var(--color-discarded);
+}
+
 .work-card-container {
   display: flex;
   flex-direction: row;
