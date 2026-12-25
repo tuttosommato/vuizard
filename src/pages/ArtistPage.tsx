@@ -344,6 +344,7 @@ function ArtistPageContent({
         ref={artistVisRef}
         key={artistId}
         artistId={artistId ?? ""}
+        artistName={state.artist.name}
         works={state.worksList}
         multiplier={multiplier}
         nucleusRadius={nucleusRadius}

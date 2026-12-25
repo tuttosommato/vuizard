@@ -1,7 +1,11 @@
 import TierArcs from "@/components/artist/TierArcs";
 import ArtistVisLegend from "@/components/artist/ArtistVisLegend";
+import LinkedDotTooltips, {
+  previewGoesLeft,
+  type LinkedDot,
+} from "@/components/artist/LinkedDotTooltips";
 import ArrowMarkerDef from "@/components/ArrowMarkerDef";
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useLayoutEffect, useState, useRef, useMemo } from "react";
 import { zoom } from "d3-zoom";
 import type { ZoomBehavior } from "d3-zoom";
 import { select } from "d3-selection";
@@ -101,9 +105,11 @@ function preloadThumbnail(url: string) {
 function WorkThumbnail({
   work,
   coords,
+  onLeft,
 }: {
   work: WorkItem;
   coords: { x: number; y: number };
+  onLeft: boolean; // of the circle: coords are then its left edge
 }) {
   const [status, setStatus] = useState<"loading" | "ready" | "failed">(
     "loading",
@@ -115,6 +121,7 @@ function WorkThumbnail({
     <div
       className={
         "work-thumbnail" +
+        (onLeft ? " work-thumbnail-left" : "") +
         (status === "loading" ? " work-thumbnail-loading" : "")
       }
       style={{
@@ -143,6 +150,7 @@ export type ArtistVisHandle = {
 
 function ArtistVis({
   artistId,
+  artistName,
   works,
   multiplier,
   nucleusRadius,
@@ -151,6 +159,7 @@ function ArtistVis({
   ref,
 }: {
   artistId: string;
+  artistName: string;
   works: WorkItem[];
   multiplier: number;
   nucleusRadius: number;
@@ -165,6 +174,10 @@ function ArtistVis({
   const [hoveredWork, setHoveredWork] = useState<{
     work: WorkItem;
     coords: { x: number; y: number };
+    dotId: string; // the circle under the pointer
+    rect: DOMRect; // and where it is on screen
+    linked: LinkedDot[]; // the other circles of its work
+    previewOnLeft: boolean;
   } | null>(null);
   const { selectedIds, toggle, hoveredWorkId } = useArtistSelection();
 
@@ -200,6 +213,31 @@ function ArtistVis({
     };
   }, []);
 
+  // A zoom or a pan under a resting pointer moves the circles: the preview and the tooltips,
+  // placed on the page rather than in the picture, are measured again to follow them.
+  useLayoutEffect(() => {
+    const rectOf = (dotId: string) =>
+      svgRef.current
+        ?.querySelector(`circle[data-dot-id="${dotId}"]`)
+        ?.getBoundingClientRect();
+    setHoveredWork((prev) => {
+      const rect = prev && rectOf(prev.dotId);
+      if (!prev || !rect) return prev;
+      return {
+        ...prev,
+        rect,
+        coords: {
+          x: prev.previewOnLeft ? rect.left : rect.right,
+          y: rect.top + rect.height / 2,
+        },
+        linked: prev.linked.map((d) => ({
+          ...d,
+          rect: rectOf(d.key) ?? d.rect,
+        })),
+      };
+    });
+  }, [transform]);
+
   const dots = useMemo(() => {
     const nodes = getArtistDotSpecs(works, artistId).map((spec) => {
       const { work, attr, nAttributions, isDocumented } = spec;
@@ -223,6 +261,7 @@ function ArtistVis({
         ),
         radius: Math.sqrt(nAttributions) * multiplier,
         isDocumented,
+        relation: representativeAuthor(attr).r_qualifier,
       };
     });
 
@@ -393,11 +432,19 @@ function ArtistVis({
   return (
     <div className="artist-vis-container">
       {hoveredWork && (
-        <WorkThumbnail
-          key={hoveredWork.work.id}
-          work={hoveredWork.work}
-          coords={hoveredWork.coords}
-        />
+        <>
+          <WorkThumbnail
+            key={hoveredWork.work.id}
+            work={hoveredWork.work}
+            coords={hoveredWork.coords}
+            onLeft={hoveredWork.previewOnLeft}
+          />
+          <LinkedDotTooltips
+            dots={hoveredWork.linked}
+            hovered={hoveredWork.rect}
+            previewOnLeft={hoveredWork.previewOnLeft}
+          />
+        </>
       )}
       <svg
         className={"artist-vis" + (isDimming ? " dimming" : "")}
@@ -451,15 +498,56 @@ function ArtistVis({
               r={dot.radius}
               fill={dot.fill}
               data-work-id={dot.work_id}
+              data-dot-id={`${dot.work_id}-${dot.operational_id}`}
               onMouseEnter={(e) => {
                 const work = works.find((w) => w.id === dot.work_id);
                 if (!work) return;
                 const previewUrl = thumbnailUrl(work);
                 if (previewUrl) preloadThumbnail(previewUrl);
                 const rect = e.currentTarget.getBoundingClientRect();
+                // the work's other circles, not counting those the filters leave out
+                const linked = dots
+                  .filter(
+                    (d) =>
+                      d.work_id === dot.work_id &&
+                      d.operational_id !== dot.operational_id &&
+                      !isWorkFilteredOut(d.size) &&
+                      !isAttributionFilteredOut(
+                        d.uncertaintyStatus,
+                        d.type as "accepted" | "discarded",
+                      ),
+                  )
+                  .flatMap((d) => {
+                    const circle = svgRef.current?.querySelector(
+                      `circle[data-dot-id="${d.work_id}-${d.operational_id}"]`,
+                    );
+                    if (!circle) return [];
+                    // a few works have two attributions of the very same kind
+                    const sameKind =
+                      d.fill === dot.fill &&
+                      d.relation === dot.relation &&
+                      d.isDocumented === dot.isDocumented;
+                    return [
+                      {
+                        key: `${d.work_id}-${d.operational_id}`,
+                        rect: circle.getBoundingClientRect(),
+                        text: sameKind
+                          ? `Same work of art, with another attribution to ${artistName}`
+                          : `Same work of art, with a different kind of attribution to ${artistName}`,
+                      },
+                    ];
+                  });
+                const previewOnLeft = previewGoesLeft(rect, linked);
                 setHoveredWork({
                   work,
-                  coords: { x: rect.right, y: rect.top + rect.height / 2 },
+                  previewOnLeft,
+                  dotId: `${dot.work_id}-${dot.operational_id}`,
+                  coords: {
+                    x: previewOnLeft ? rect.left : rect.right,
+                    y: rect.top + rect.height / 2,
+                  },
+                  rect,
+                  linked,
                 });
               }}
               onMouseLeave={() => setHoveredWork(null)}

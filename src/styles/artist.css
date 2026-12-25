@@ -639,6 +639,10 @@ button.work-list-n-discarded[aria-pressed="false"] {
   overflow: hidden;
 }
 
+.work-thumbnail.work-thumbnail-left {
+  transform: translate(calc(-100% - 12px), -50%);
+}
+
 .work-thumbnail img {
   display: block;
   width: auto;
@@ -674,6 +678,20 @@ button.work-list-n-discarded[aria-pressed="false"] {
   .work-thumbnail-loading::before {
     animation: none;
   }
+}
+
+/* The tooltips of the other circles of the hovered circle's work (LinkedDotTooltips.tsx, which
+   places them) */
+.reason-tooltip.linked-dot-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  /* over the picture, but under the side panels (z-index 1, .page-side-panel) and so under
+     the image preview too */
+  z-index: 0;
+  width: max-content;
+  max-width: 190px;
+  background-color: color-mix(in srgb, var(--color-bg) 90%, transparent);
 }
 
 /* The vis pans by dragging its background: the dots, which are clickable, keep their pointer */
