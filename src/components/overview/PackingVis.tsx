@@ -844,14 +844,27 @@ export default function PackingVis({
       hoveredDot && !selectedIds.has(hoveredDot.id) // a selected artist's dots have theirs
         ? leafCircles
             .filter((c) => c.id === hoveredDot.id && c.key !== hoveredDot.key)
-            .map((c) => ({
-              key: c.key,
-              id: c.id,
-              name: c.name,
-              details: ["The same artist also appears here"],
-            }))
+            .map((c) => {
+              // the school of this dot's own bubble
+              const school = labelByKey.get(c.groupKey ?? "") ?? "Unknown";
+              return {
+                key: c.key,
+                id: c.id,
+                name: c.name,
+                details: [
+                  "The same artist also appears",
+                  `in ${
+                    school.endsWith(" school")
+                      ? `the ${school}`
+                      : school === "Unknown"
+                        ? "an unknown school"
+                        : school
+                  }`,
+                ],
+              };
+            })
         : [],
-    [leafCircles, hoveredDot, selectedIds],
+    [leafCircles, labelByKey, hoveredDot, selectedIds],
   );
 
   const allLabelledDots = useMemo(
