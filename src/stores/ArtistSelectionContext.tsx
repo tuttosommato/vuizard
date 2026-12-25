@@ -6,8 +6,12 @@ import {
   type ReactNode,
 } from "react";
 
+// how many works can be selected at once
+export const MAX_SELECTED_WORKS = 3;
+
 type ArtistSelectionContextValue = {
   selectedIds: Set<string>;
+  isSelectionFull: boolean; // no more works can be selected until one is deselected
   toggle: (id: string) => void;
   triggerNewSelection: string | null;
   clear: () => void;
@@ -33,6 +37,8 @@ export function ArtistSelectionProvider({ children }: { children: ReactNode }) {
       if (next.has(id)) {
         next.delete(id);
         setTriggerNewSelection(null);
+      } else if (next.size >= MAX_SELECTED_WORKS) {
+        return prev;
       } else {
         next.add(id);
         setTriggerNewSelection(id);
@@ -57,6 +63,7 @@ export function ArtistSelectionProvider({ children }: { children: ReactNode }) {
     <ArtistSelectionContext
       value={{
         selectedIds,
+        isSelectionFull: selectedIds.size >= MAX_SELECTED_WORKS,
         toggle,
         triggerNewSelection,
         clear,

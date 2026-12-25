@@ -614,6 +614,11 @@ button.work-list-n-discarded[aria-pressed="false"] {
   transition: opacity 0.15s ease;
 }
 
+/* with the selection full, the works not in it can't be added */
+.artist-vis.selection-full .attr-circle:not(.selected-circle) {
+  cursor: not-allowed;
+}
+
 .attr-circle.filtered-out,
 .work-card-container.filtered-out {
   opacity: 0.075;

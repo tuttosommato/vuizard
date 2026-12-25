@@ -38,7 +38,10 @@ import {
 import UncertaintyPatternDefs from "@/components/artist/defs/UncertaintyPatternDefs";
 import RadialHalftonePatternDefs from "@/components/artist/defs/RadialHalftonePatternDefs";
 import { createPortal } from "react-dom";
-import { useArtistSelection } from "@/stores/ArtistSelectionContext";
+import {
+  MAX_SELECTED_WORKS,
+  useArtistSelection,
+} from "@/stores/ArtistSelectionContext";
 import { representativeAuthor } from "@/components/work/attributions/utils";
 
 // the "zoom and pan" hint shows while the vis is (nearly) unzoomed
@@ -179,7 +182,8 @@ function ArtistVis({
     linked: LinkedDot[]; // the other circles of its work
     previewOnLeft: boolean;
   } | null>(null);
-  const { selectedIds, toggle, hoveredWorkId } = useArtistSelection();
+  const { selectedIds, isSelectionFull, toggle, hoveredWorkId } =
+    useArtistSelection();
 
   const isSelected = (workId: string) => selectedIds.has(workId);
   const isHovered = (workId: string) =>
@@ -447,7 +451,11 @@ function ArtistVis({
         </>
       )}
       <svg
-        className={"artist-vis" + (isDimming ? " dimming" : "")}
+        className={
+          "artist-vis" +
+          (isDimming ? " dimming" : "") +
+          (isSelectionFull ? " selection-full" : "")
+        }
         ref={svgRef}
         viewBox={`0 0 ${VIS_VIEWBOX_WIDTH} ${VIS_VIEWBOX_HEIGHT}`}
       >
@@ -561,8 +569,12 @@ function ArtistVis({
       <ZoomControls
         svgRef={svgRef}
         zoomRef={zoomRef}
-        hint="Zoom and pan to explore the visualisation. Click a dot to select a work and see its card in the list."
-        showHint={!isZoomedIn}
+        hint={
+          isSelectionFull
+            ? `You have selected ${MAX_SELECTED_WORKS} works, the maximum. Deselect one to select another.`
+            : `Zoom and pan to explore the visualisation. Click a dot to select a work and see its card in the list (up to ${MAX_SELECTED_WORKS}).`
+        }
+        showHint={!isZoomedIn || isSelectionFull}
       />
     </div>
   );
