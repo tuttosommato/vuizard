@@ -539,9 +539,23 @@ function ArtistVis({
                       {
                         key: `${d.work_id}-${d.operational_id}`,
                         rect: circle.getBoundingClientRect(),
-                        text: sameKind
-                          ? `Same work of art, with another attribution to ${artistName}`
-                          : `Same work of art, with a different kind of attribution to ${artistName}`,
+                        text: (
+                          <>
+                            <span className="keyword">Same work of art</span>,
+                            with{" "}
+                            {sameKind ? (
+                              "another attribution"
+                            ) : (
+                              <>
+                                a{" "}
+                                <span className="keyword">
+                                  different kind of attribution
+                                </span>
+                              </>
+                            )}{" "}
+                            to {artistName}
+                          </>
+                        ),
                       },
                     ];
                   });

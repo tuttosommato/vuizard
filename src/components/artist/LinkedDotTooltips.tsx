@@ -1,13 +1,14 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "@/styles/work.css"; // .reason-tooltip
+import "@/styles/overview.css"; // its muted .tooltip-sub text, as in the overview
 
 type Box = { left: number; top: number; right: number; bottom: number };
 
 export type LinkedDot = {
   key: string;
   rect: Box; // the circle, on screen
-  text: string;
+  text: ReactNode;
 };
 
 // The room the hovered circle's image preview may take (WorkThumbnail, .work-thumbnail):
@@ -122,7 +123,7 @@ export default function LinkedDotTooltips({
         }}
         className="reason-tooltip linked-dot-tooltip"
       >
-        {dot.text}
+        <p className="tooltip-sub">{dot.text}</p>
       </div>
     )),
     document.body,

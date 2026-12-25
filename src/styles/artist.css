@@ -699,6 +699,16 @@ button.work-list-n-discarded[aria-pressed="false"] {
   background-color: color-mix(in srgb, var(--color-bg) 90%, transparent);
 }
 
+/* its keywords run within the sentence (.reason-tooltip .keyword, work.css, is for a tag of its
+   own, with a capital) */
+.linked-dot-tooltip .keyword {
+  display: inline;
+}
+
+.linked-dot-tooltip .keyword:not(:first-child)::first-letter {
+  text-transform: none;
+}
+
 /* The vis pans by dragging its background: the dots, which are clickable, keep their pointer */
 svg.artist-vis {
   cursor: grab;
