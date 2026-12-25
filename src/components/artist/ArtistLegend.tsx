@@ -134,8 +134,8 @@ export default function ArtistLegend({
   // same sqrt encoding (and * 2 for a meaningful size) the vis circles use, so
   // each toggle doubles as a size key
   const diameterOf = (value: number) => Math.sqrt(value) * multiplier * 2;
-  // every toggle's circle sits in a slot as tall as the biggest one, so the
-  // number labels line up on one row
+  // every circle sits in a slot as wide as the biggest one, so the
+  // number labels line up in each column
   const slotPx = Math.max(0, ...sizeValues.map(diameterOf));
 
   return (
@@ -242,27 +242,29 @@ export default function ArtistLegend({
 
         <div className="size-legend-items">
           <h3>Number of attributions</h3>
+          {/* checkboxes like the other filters', in two columns; each circle is drawn at its
+              size in the visualisation, so the list is also the size key */}
           <div
-            className="size-toggles"
-            style={{ "--size-toggle-slot": `${slotPx}px` } as React.CSSProperties}
+            className="size-legend-grid"
+            style={{ "--size-slot": `${slotPx}px` } as React.CSSProperties}
           >
             {sizeValues.map((value) => (
-              <button
-                key={value}
-                type="button"
-                className="size-toggle"
-                aria-pressed={!hiddenSizes.has(value)}
-                aria-label={`Works with ${value} attribution${value !== 1 ? "s" : ""}`}
-                onClick={() => handleSizeFilter(value)}
-              >
-                <span className="size-toggle-circle-cnt">
+              <label key={value} className="size-legend-item label-cnt">
+                <input
+                  type="checkbox"
+                  className="legend-checkbox"
+                  aria-label={`Works with ${value} attribution${value !== 1 ? "s" : ""}`}
+                  checked={!hiddenSizes.has(value)}
+                  onChange={() => handleSizeFilter(value)}
+                />
+                <span className="size-legend-circle-cnt">
                   <span
-                    className="size-toggle-circle"
+                    className="size-legend-circle"
                     style={{ width: diameterOf(value), height: diameterOf(value) }}
                   />
                 </span>
-                <span className="size-toggle-label">{value}</span>
-              </button>
+                <span className="legend-label">{value}</span>
+              </label>
             ))}
           </div>
           <p className="circle-legend-note">

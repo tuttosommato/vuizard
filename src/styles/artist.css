@@ -535,68 +535,35 @@ button.work-list-n-discarded[aria-pressed="false"] {
    .legend-label, .legend-xs, .label-cnt, .svg-span-cnt, .legend-checkbox,
    item-group/item-row containers, icon sizing) now lives in shared.css —
    it's identical to PackingLegend's overview-page equivalent. Only the
-   "number of attributions" size toggles are specific to this page. */
+   "number of attributions" filter's layout is specific to this page. */
 
-/* One toggle per attribution count present for this artist, each circle sized
-   like the vis circles so the row doubles as a size key. A toggle is "pressed"
-   while its works are shown (mirrors the checked state of the other filters). */
-.size-toggles {
-  display: flex;
-  flex-wrap: wrap;
+/* One checkbox per attribution count present for this artist, in two columns */
+.size-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
 }
 
-.size-toggle {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-xs);
-  min-width: var(--space-lg);
-  padding: var(--space-xs);
-  background: transparent;
-  border: none;
-  color: var(--color-text);
+.size-legend-item {
   cursor: pointer;
-  transition: opacity 0.15s ease;
 }
 
-.size-toggle-circle-cnt {
-  display: flex;
+/* the circles differ in size: checkbox, circle and number centred on one line */
+.size-legend-item.label-cnt {
   align-items: center;
-  justify-content: center;
-  height: var(--size-toggle-slot, 0px);
+  gap: var(--space-sm);
 }
 
-.size-toggle-circle {
+.size-legend-circle-cnt {
+  display: flex;
+  justify-content: center;
+  width: var(--size-slot, 0px);
+}
+
+.size-legend-circle {
   display: block;
   border-radius: 50%;
   background: var(--color-text);
-}
-
-.size-toggle-label {
-  padding: var(--space-2xs) var(--space-xs);
-  border: var(--border);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-xs);
-  line-height: 1;
-}
-
-.size-toggle[aria-pressed="false"] {
-  opacity: 0.35;
-}
-
-.size-toggle[aria-pressed="false"]:hover {
-  opacity: 0.6;
-}
-
-.size-toggle:hover .size-toggle-label {
-  background-color: var(--color-bg-highlight);
-}
-
-.size-toggle:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 
 /* Thumbnail */
