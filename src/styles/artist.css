@@ -72,7 +72,7 @@ main.artist-layout .artist-vis {
   display: flex;
   align-items: center;
   z-index: 10;
-  max-width: 19rem;
+  max-width: 17rem; /* short lines, three at most for the longest hint */
   font-size: var(--text-sm); /* as the text in the left column */
   line-height: 1.4;
   color: var(--color-text-muted);
