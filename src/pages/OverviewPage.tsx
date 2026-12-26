@@ -154,7 +154,7 @@ function OverviewPageContent({
     });
   }, [triggerNewSelection]);
 
-  // Arriving from an artist's page ("View in artists overview") with ?artist=<id>: that artist
+  // Arriving from an artist's page ("Open in schools view") with ?artist=<id>: that artist
   // starts out selected. The parameter is used up (removed from the address) so that a
   // reload or a later visit doesn't redo it, and it is only applied once (React's dev mode
   // runs effects twice, which would select and then deselect).

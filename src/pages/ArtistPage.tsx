@@ -333,7 +333,7 @@ function ArtistPageContent({
           <ArtistExternalLinks artist={state.artist} />
         </div>
         <Link to={`/?artist=${artistId}`} className="button-link">
-          View in artists overview
+          Open in schools view
         </Link>
         <ArtistLegend
           multiplier={multiplier}

@@ -123,8 +123,8 @@ nav {
   padding: var(--space-layout) 0;
 }
 
-/* "About": a .button-link (same border, radius and hover as e.g. "View in artists
-   overview"), written vertically from bottom to top like the level labels. The padding
+/* "About": a .button-link (same border, radius and hover as e.g. "Open in
+   schools view"), written vertically from bottom to top like the level labels. The padding
    is the button's with its two axes swapped, to keep the same look turned on its side. */
 .button-link.nav-about {
   position: relative; /* for the hint's dot */
@@ -156,9 +156,8 @@ nav {
 }
 
 .level-switch-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   padding-top: var(--level-padding);
   padding-bottom: var(--level-padding);
   border-radius: var(--radius-lg);
@@ -185,6 +184,158 @@ nav {
 .level-switch-btn:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+.level-switch-item {
+  position: relative;
+  display: grid;
+}
+
+/* every row as long as the longest label there can be, so that the switch keeps its height
+   as the words change */
+.level-switch-btn > .level-label,
+.level-switch-btn::after {
+  grid-area: 1 / 1;
+}
+
+.level-switch-btn::after {
+  content: "Artwork view";
+  visibility: hidden;
+}
+
+/* a label and its magnifying glass, one after the other along the vertical line of text */
+.level-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.level-magnifier {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  rotate: 180deg; /* upright, within the turned label */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* the way back to the list, beside the item and as tall: a switch of one option. The padding
+   bridges the gap, so that the pointer can get to it without leaving the item */
+.level-search {
+  position: absolute;
+  left: 100%;
+  top: calc(-1 * var(--space-2xs));
+  bottom: calc(-1 * var(--space-2xs));
+  display: grid;
+  padding-left: var(--space-md);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease,
+    visibility 0.15s;
+}
+
+/* the same pill as .level-switch */
+.level-search > .level-switch-btn {
+  width: var(--level-width);
+  box-sizing: content-box;
+  border: var(--space-2xs) solid var(--color-text-muted);
+  border-radius: calc(var(--radius-lg) + var(--space-2xs));
+  padding: 0;
+  background-color: var(--color-text-muted);
+}
+
+.level-search > .level-switch-btn:hover {
+  background-color: color-mix(
+    in srgb,
+    var(--color-bg) 12%,
+    var(--color-text-muted)
+  );
+}
+
+.level-switch-item:hover .level-search,
+.level-switch-item:focus-within .level-search,
+.level-search-asked .level-search {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* the button showing where the search has gone: it starts over the item, still reading as the
+   list, slides off to where hovering finds it, uncovering the "view" underneath, stays a
+   moment and fades (see Header.tsx) */
+.level-search-hint {
+  z-index: 1; /* above the thumb */
+  pointer-events: none;
+  animation: level-search-hint 1.8s ease-in-out both;
+}
+
+/* the other level's button is on its way back: start as it lands */
+.level-search-wait {
+  animation-delay: 0.7s;
+}
+
+/* while moving, no taller than the item: the buttons of two levels next to each other would
+   otherwise overlap by their borders */
+.level-search-hint,
+.level-search-return {
+  top: 0;
+  bottom: 0;
+}
+
+@keyframes level-search-hint {
+  0%,
+  12% {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(calc(-100% + var(--space-2xs)));
+  }
+  45%,
+  80% {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    visibility: visible;
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* and back over the item, to turn its label into the list's again */
+.level-search-return {
+  z-index: 1; /* above the thumb */
+  pointer-events: none;
+  animation: level-search-return 0.7s ease-in-out both;
+}
+
+@keyframes level-search-return {
+  0% {
+    visibility: visible;
+    opacity: 0;
+    transform: none;
+  }
+  30% {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(calc(-100% + var(--space-2xs)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* all but instant rather than none: the end of the animation is still to be told */
+  .level-search-hint,
+  .level-search-return {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
 }
 
 /* sliding thumb, above the links but transparent to clicks */

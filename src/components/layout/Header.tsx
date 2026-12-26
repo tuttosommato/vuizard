@@ -3,12 +3,25 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import useAboutOverlay from "@/hooks/useAboutOverlay";
 import { hasSeenAbout } from "@/utils/aboutSeen";
 
-// The three levels of the app, one route each: overview, artist, work
+// The three levels of the app: the schools, one artist's works, one work. The last two
+// lead to their list, and their label says what is there: the plural for the list to look
+// through, "view" once one is open. The plural has a magnifying glass. On an open one, hovering,
+// focusing or clicking its item shows a second button, named as the list, that leads back to it.
+// Each is named after what one looks at there: the overview shows the artists by school.
 const levels = [
-  { to: "/", label: "Overview", title: "Overview" },
-  { to: "/artist", label: "Artist view", title: "Artists" },
-  { to: "/work", label: "Artwork view", title: "Works" },
+  { to: "/", list: "Schools view", view: "Schools view" },
+  { to: "/artist", list: "Artists", view: "Artist view" },
+  { to: "/work", list: "Artworks", view: "Artwork view" },
 ];
+
+function Magnifier() {
+  return (
+    <svg className="level-magnifier" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="M10.5 10.5 L14 14" />
+    </svg>
+  );
+}
 
 // Mounting or unmounting a heavy page (the overview most of all) blocks the main thread
 // for a few hundred ms. Starting the navigation this long after the click lets the
@@ -30,6 +43,37 @@ export default function Header({
   const isArtist = location.pathname.includes("artist");
   const isWork = location.pathname.includes("work");
   const activeIndex = isWork ? 2 : isArtist ? 1 : 0;
+  // one artist or work is open, not its list: the address goes on past the level's own
+  const isDetail = /^\/(artist|work)\/[^/]+/.test(location.pathname);
+  // the search button asked for by a click (hover and focus show it by CSS alone)
+  const [searchAsked, setSearchAsked] = useState(false);
+  // The list's button moves as a label changes. Turning into a "view", it slides off the item,
+  // uncovering the new label, and fades (.level-search-hint), to show where the search has
+  // gone; that is over once played, or as soon as the pointer or the keyboard gets there. Leaving a
+  // "view", it does the reverse (.level-search-return): it slides back over the item, which
+  // goes on reading "view" until the button has covered it. Neither happens when moving from
+  // one artist or work to another. Going from an artist to a work, or back, the two take
+  // turns (.level-search-wait), so that the buttons don't cross.
+  const viewIndex = isDetail ? activeIndex : -1;
+  const [slide, setSlide] = useState({
+    viewIndex,
+    hinted: false,
+    leaving: -1,
+    waits: false, // kept after the other has landed: the animation is timed by it
+  });
+  if (slide.viewIndex !== viewIndex)
+    setSlide({
+      viewIndex,
+      hinted: false,
+      leaving: slide.viewIndex,
+      waits: viewIndex > 0 && slide.viewIndex > 0,
+    });
+  const endHint = () => setSlide((s) => ({ ...s, hinted: true }));
+  const isLeaving = (i: number) => !levelsDisabled && i === slide.leaving;
+  const isView = (i: number) => (isDetail && i === activeIndex) || isLeaving(i);
+  const labels = levels.map(({ list, view }, i) => (isView(i) ? view : list));
+  // the magnifying glass marks what leads to a search: the plurals, never a "view"
+  const searches = (i: number) => i > 0 && !isView(i);
 
   // The level just clicked, shown before the route has actually changed. It only counts
   // while we're still on the page it was clicked from, so it expires by itself once the
@@ -50,6 +94,7 @@ export default function Header({
   if (location.pathname !== lastPath) {
     setLastPath(location.pathname);
     setPending(null);
+    setSearchAsked(false);
   }
 
   const handleLevelClick = (
@@ -95,21 +140,75 @@ export default function Header({
         }
         style={{ "--active-index": displayIndex } as React.CSSProperties}
       >
-        {levels.map(({ to, label, title }, i) => (
-          <Link
-            key={to}
-            to={to}
-            className="level-switch-btn"
-            title={title}
-            aria-label={title}
-            aria-current={i === activeIndex ? "page" : undefined}
-            aria-disabled={levelsDisabled || undefined}
-            tabIndex={levelsDisabled ? -1 : undefined}
-            onClick={(e) => handleLevelClick(e, to, i)}
-          >
-            {label}
-          </Link>
-        ))}
+        {levels.map(({ to, list }, i) => {
+          const hasSearch = !levelsDisabled && isDetail && i === activeIndex;
+          return (
+            <div
+              key={to}
+              className={
+                "level-switch-item" +
+                (hasSearch && searchAsked ? " level-search-asked" : "")
+              }
+              onMouseEnter={hasSearch ? endHint : undefined}
+              onMouseLeave={() => setSearchAsked(false)}
+              onFocus={hasSearch ? endHint : undefined}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  setSearchAsked(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setSearchAsked(false);
+              }}
+            >
+              <Link
+                to={to}
+                className="level-switch-btn"
+                title={hasSearch ? undefined : labels[i]}
+                aria-current={i === activeIndex ? "page" : undefined}
+                aria-expanded={hasSearch ? searchAsked : undefined}
+                aria-disabled={levelsDisabled || undefined}
+                tabIndex={levelsDisabled ? -1 : undefined}
+                onClick={(e) => {
+                  if (!hasSearch) return handleLevelClick(e, to, i);
+                  // already at this level: the click only shows the way to the search
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  setSearchAsked(true);
+                }}
+              >
+                <span className="level-label">
+                  {labels[i]}
+                  {searches(i) && <Magnifier />}
+                </span>
+              </Link>
+              {(hasSearch || isLeaving(i)) && (
+                <div
+                  className={
+                    "level-search" +
+                    (isLeaving(i)
+                      ? " level-search-return"
+                      : slide.hinted
+                        ? ""
+                        : " level-search-hint" +
+                          (slide.waits ? " level-search-wait" : ""))
+                  }
+                  onAnimationEnd={
+                    isLeaving(i)
+                      ? () => setSlide((s) => ({ ...s, leaving: -1 }))
+                      : endHint
+                  }
+                >
+                  <Link to={to} className="level-switch-btn">
+                    <span className="level-label">
+                      {list}
+                      <Magnifier />
+                    </span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          );
+        })}
         {/* The thumb carries its own copy of the labels, in the light colour, and
             counter-slides them so each sits exactly over its link: the label colour
             then follows the thumb with no colour transition (those run on the main
@@ -117,8 +216,13 @@ export default function Header({
             what's clickable and announced. */}
         <span className="level-switch-thumb" aria-hidden="true">
           <span className="level-switch-thumb-labels">
-            {levels.map(({ label }) => (
-              <span key={label}>{label}</span>
+            {levels.map(({ to }, i) => (
+              <span key={to}>
+                <span className="level-label">
+                  {labels[i]}
+                  {searches(i) && <Magnifier />}
+                </span>
+              </span>
             ))}
           </span>
         </span>
