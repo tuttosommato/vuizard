@@ -1,3 +1,4 @@
+import { legendStep } from "@/utils/legendAppear";
 import type {
   AttributionsBundle,
   AuthorSimilarity,
@@ -12,7 +13,7 @@ import {
 } from "@/components/work/attributions/debateVis/geometry";
 import useLabelsEnd from "@/hooks/useLabelsEnd";
 import useShortWindow from "@/hooks/useShortWindow";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, Fragment } from "react";
 import { useHighlight } from "@/stores/HighlightContext";
 import {
   VIEW_W,
@@ -383,6 +384,14 @@ export default function DebateVis({
     };
   }, [targetRotationByAttributionId]);
 
+  // The entrance (legendAppear.css) goes from the outside of the picture to its centre: the
+  // connections first, then the attributions in catalogue order, top to bottom, each its name,
+  // then its line, then its circles. They are closer together the more there are, so that the
+  // whole takes about as long for any work.
+  const attributionGap = Math.min(2, 8 / attributions.length);
+  const attributionStep = (index: number) => 3 + index * attributionGap;
+  const connectionsStep = 1;
+
   //
   // render-only helpers
   //
@@ -429,13 +438,14 @@ export default function DebateVis({
               {/* rendered in a STABLE order (attributions, never reordered) so React
             never has to move these DOM nodes around, only their rotation prop
             changes, which is what makes the animation reliable */}
-              {attributions.map((attr) => {
+              {attributions.map((attr, index) => {
                 const slotIndex =
                   slotIndexByAttributionId.get(attr.attribution_id) ?? 0;
                 const total = highlightedAttributions.length;
                 return (
                   <AttributionsGroup
                     key={attr.attribution_id}
+                    step={attributionStep(index)}
                     attr={attr}
                     rotation={
                       interpolatedRotations.get(attr.attribution_id) ??
@@ -451,12 +461,33 @@ export default function DebateVis({
                 );
               })}
 
-              {linkSpecs.map((s) => {
+              {linkSpecs.map((s, i) => {
                 const d = curvePath(s.a, s.b);
                 return (
                   d && (
+                    <Fragment key={`${s.className}-${s.a}-${s.b}`}>
+                      {/* uncovers the curve as it draws itself: its non-scaling stroke
+                          doesn't go with drawing it by its own dash */}
+                      <mask
+                        id={`connection-reveal-${i}`}
+                        maskUnits="userSpaceOnUse"
+                        x={-5000}
+                        y={-5000}
+                        width={10000}
+                        height={10000}
+                      >
+                        <path
+                          className="legend-arrow legend-arrow-forward"
+                          style={legendStep(connectionsStep)}
+                          pathLength={1}
+                          d={d}
+                          fill="none"
+                          stroke="white"
+                          strokeWidth={20}
+                        />
+                      </mask>
                     <path
-                      key={`${s.className}-${s.a}-${s.b}`}
+                      mask={`url(#connection-reveal-${i})`}
                       className={s.className}
                       transform={center}
                       d={d}
@@ -468,6 +499,7 @@ export default function DebateVis({
                       }
                       vectorEffect="non-scaling-stroke"
                     />
+                    </Fragment>
                   )
                 );
               })}

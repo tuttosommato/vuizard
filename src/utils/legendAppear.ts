@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
+import "@/styles/legendAppear.css";
 
-// Props of a part of the artist vis' legend that appears in its turn when the page opens, the
-// step-th one (see .legend-appear in artist.css)
+// The style of a part of a visualisation that appears in its turn when the page opens, the
+// step-th one (see legendAppear.css)
 export const legendStep = (step: number, style?: CSSProperties) =>
   ({ ...style, "--i": step }) as CSSProperties;
 

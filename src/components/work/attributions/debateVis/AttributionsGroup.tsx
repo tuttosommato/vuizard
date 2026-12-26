@@ -10,6 +10,7 @@ import {
 } from "@/components/work/attributions/utils";
 import { rankScale, radius, center } from "@/components/work/attributions/debateVis/constants";
 import { colorScale } from "@/utils/constants.ts";
+import { legendStep } from "@/utils/legendAppear";
 import { createPortal } from "react-dom";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useCrossSelection } from "@/stores/CrossSelectionContext";
@@ -21,6 +22,7 @@ type GroupProps = {
   labelsRef: React.RefObject<Map<string, SVGTextElement>>;
   highlightMembers: Set<string> | null;
   tooltipPosition: "top" | "bottom";
+  step: number; // its turn in the entrance of the vis (legendAppear.css)
 };
 
 const TOOLTIP_GAP = 4;
@@ -71,6 +73,7 @@ export default function AttributionsGroup({
   labelsRef,
   highlightMembers,
   tooltipPosition,
+  step,
 }: GroupProps) {
   const attrFill = colorScale(attr.type);
   const circleType = circleTypeFor(attr);
@@ -140,7 +143,8 @@ export default function AttributionsGroup({
           // call representativeAuthor since the relation is shared among all reasons of the same attribution
           return representativeAuthor(attr).u_qualifier ? (
             <path
-              className="reason-edge"
+              className="reason-edge edge-grow"
+              style={legendStep(step + 1, { transformOrigin: `${x2}px 0` })}
               key={key}
               d={uncertaintyLine(
                 [x1, 0, x2, 0],
@@ -153,7 +157,8 @@ export default function AttributionsGroup({
             />
           ) : (
             <line
-              className="reason-edge"
+              className="reason-edge edge-grow"
+              style={legendStep(step + 1, { transformOrigin: `${x2}px 0` })}
               key={key}
               x1={x1}
               y1={0}
@@ -171,7 +176,8 @@ export default function AttributionsGroup({
           const n = reasons.length;
           return (
             <g
-              className="reason-symbol"
+              className="reason-symbol legend-appear"
+              style={legendStep(step + 5)} // once its line has come in
               key={`${attr.attribution_id}-sym-${rank}`}
               ref={(el) => {
                 if (el) symbolRefs.current.set(pi, el);
@@ -195,7 +201,8 @@ export default function AttributionsGroup({
             if (el) labelsRef.current.set(attr.attribution_id, el);
             else labelsRef.current.delete(attr.attribution_id);
           }}
-          className="vis-artist-label"
+          className="vis-artist-label legend-appear"
+          style={legendStep(step)} // the first of its attribution to show
           transform={`translate(${rankScale(-0.2)}, 0) rotate(${-rotation}) translate(0, ${verticalCenterOffset(rotation)})`}
           dominantBaseline="middle"
           fill="var(--color-text)"

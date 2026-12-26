@@ -1,0 +1,58 @@
+/* The entrance of the visualisations: parts appear one after the other when the page opens,
+   each on its turn, --i (utils/legendAppear.ts). Texts and symbols fade in, arrows and curves
+   are drawn (their length is 1, so the dash is a fraction of it). Used by the artist vis' legend
+   and by the artwork's debate vis. */
+.legend-appear {
+  animation: legend-fade 0.5s ease both;
+  animation-delay: calc(var(--i) * 140ms + 200ms);
+}
+
+.legend-arrow {
+  stroke-dasharray: 1;
+  animation: legend-draw 0.9s cubic-bezier(0.5, 0, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 140ms + 200ms);
+}
+
+/* drawn from the path's start, where the straight arrow is drawn from its end */
+.legend-arrow.legend-arrow-forward {
+  animation-name: legend-draw-forward;
+}
+
+@keyframes legend-draw-forward {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes legend-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes legend-draw {
+  from {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* a straight edge grows from where it starts (its transform-origin, set where it is drawn):
+   for the lines with non-scaling strokes, which don't go with the dash trick */
+.edge-grow {
+  animation: edge-grow 0.6s ease-out both;
+  animation-delay: calc(var(--i) * 140ms + 200ms);
+}
+
+@keyframes edge-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-grow,
+  .legend-appear,
+  .legend-arrow {
+    animation: none;
+  }
+}
