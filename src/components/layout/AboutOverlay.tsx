@@ -133,8 +133,8 @@ export default function AboutOverlay() {
               <span className="keyword">three views</span>, corresponding to
               three levels of granularity. The first view groups the artists in
               the dataset by the{" "}
-              <span className="keyword">cultural context</span> reported by the
-              Foundation. Their <span className="keyword">co-occurrence</span>{" "}
+              <span className="keyword">school</span> reported by the Foundation
+              as their cultural context. Their <span className="keyword">co-occurrence</span>{" "}
               in attributions of the same works reveals affinities between
               artists, and shows which were accepted or discarded in favour of
               others.

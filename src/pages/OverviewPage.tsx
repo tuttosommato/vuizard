@@ -265,12 +265,12 @@ function OverviewPageContent({
         <div className="overview-left page-side-panel side-panel-glass">
           <div className="overview-header">
             <p>Navigate the artists through their</p>
-            <h1>Cultural contexts</h1>
+            <h1>Artistic schools</h1>
             <p className="overview-header-description">
               Each <span className="keyword">circle</span> is an <span className="keyword">artist</span>, grouped
-              in the <span className="keyword">cultural contexts</span> that
+              in the <span className="keyword">schools</span> that
               define their artistic practice. An artist who belongs to{" "}
-              <span className="keyword">more than one context</span> appears once in
+              <span className="keyword">more than one school</span> appears once in
               each.
             </p>
           </div>
