@@ -1,5 +1,6 @@
 import type { Artist } from "@/types/artists";
 import { schoolName } from "@/utils/schoolNames";
+import { curvedArrow } from "@/utils/curvedArrow";
 import { formatLifeWithLabel } from "@/utils/formatLife";
 import type { AuthorsCoBundle } from "@/types/coOccurrences";
 import { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
@@ -302,7 +303,6 @@ const ANNOTATION_FONT_SIZE = 16; // viewBox units
 const ANNOTATION_TIP_GAP = 10; // an arrow stops this far from the rim
 const ANNOTATION_LABEL_GAP = 6; // between an arrow's start and its text
 const ANNOTATION_HEAD_LENGTH = 10; // the two strokes of an arrowhead
-const ANNOTATION_HEAD_ANGLE = 0.7; // radians either side of the arrow's direction
 
 // How the text is set so that the arrow starts at `from` of it
 function labelLayout(
@@ -351,38 +351,6 @@ function labelLayout(
 }
 
 const toRad = (deg: number) => (deg * Math.PI) / 180;
-
-// A curved arrow from `tail` to `tip`: a quadratic curve whose control point is the midpoint
-// pushed sideways (`bend` is a fraction of the length: positive turns it one way, negative the
-// other), and an arrowhead of two short strokes back from the tip along the curve's end
-// direction. The head is drawn apart from the line (not as a marker, which would show before
-// the line gets there) so it can appear at the end of the drawing.
-function curvedArrow(
-  tail: { x: number; y: number },
-  tip: { x: number; y: number },
-  bend: number,
-  headLength: number,
-): { line: string; head: string } {
-  const length = Math.hypot(tip.x - tail.x, tip.y - tail.y);
-  const control = {
-    x: (tail.x + tip.x) / 2 - ((tip.y - tail.y) / length) * bend * length,
-    y: (tail.y + tip.y) / 2 + ((tip.x - tail.x) / length) * bend * length,
-  };
-  const endLength = Math.hypot(tip.x - control.x, tip.y - control.y);
-  const back = {
-    x: (control.x - tip.x) / endLength,
-    y: (control.y - tip.y) / endLength,
-  };
-  const headPoint = (angle: number) => {
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    return `${tip.x + headLength * (back.x * cos - back.y * sin)} ${tip.y + headLength * (back.x * sin + back.y * cos)}`;
-  };
-  return {
-    line: `M ${tail.x} ${tail.y} Q ${control.x} ${control.y} ${tip.x} ${tip.y}`,
-    head: `M ${headPoint(ANNOTATION_HEAD_ANGLE)} L ${tip.x} ${tip.y} L ${headPoint(-ANNOTATION_HEAD_ANGLE)}`,
-  };
-}
 
 function Annotations({
   circles,

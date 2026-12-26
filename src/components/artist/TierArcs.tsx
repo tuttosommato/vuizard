@@ -6,6 +6,7 @@ import {
   VIS_CX,
   VIS_CY,
 } from "@/utils/constants.ts";
+import { dividerStep, legendStep } from "@/utils/legendAppear";
 
 const tiers = [
   { id: "tier-1", r: TIER_I, label: "The artist and collaborating anonyms" },
@@ -131,7 +132,8 @@ export default function TierArcs({
           stroke="none"
           fill="none"
         />
-        <text>
+        {/* the names appear one after the other, from the nucleus outwards */}
+        <text className="legend-appear" style={legendStep(0)}>
           <textPath
             href={`#nucleous-text`}
             startOffset="74.5%"
@@ -144,7 +146,7 @@ export default function TierArcs({
       </g>
 
       {/* Arcs with text for each ring */}
-      {rings.map(({ id, r, label }) => (
+      {rings.map(({ id, r, label }, index) => (
         <g key={id}>
           <path
             id={id}
@@ -159,7 +161,7 @@ export default function TierArcs({
             stroke="none"
             fill="none"
           />
-          <text>
+          <text className="legend-appear" style={legendStep(index + 1)}>
             <textPath
               href={`#${id}-text`}
               startOffset="99.5%"
@@ -171,8 +173,31 @@ export default function TierArcs({
         </g>
       ))}
 
-      {/* Dashed line dividing the space in two */}
+      {/* Dashed line dividing the space in two, drawn from the right to the left. Its own
+          dashes rule out drawing it with the stroke's dash, as the arrows are, so it is
+          uncovered by a mask: a solid line over it, drawn that way. */}
+      <mask
+        id="divider-reveal"
+        maskUnits="userSpaceOnUse"
+        x={-(outermostRing ?? nucleusRadius) - 10}
+        y={-10}
+        width={(outermostRing ?? nucleusRadius) + nucleusRadius + 20}
+        height={20}
+      >
+        <line
+          className="legend-arrow legend-arrow-forward"
+          style={legendStep(dividerStep(nucleusOnly))}
+          pathLength={1}
+          x1={nucleusRadius}
+          y1={0}
+          x2={-(outermostRing ?? nucleusRadius)}
+          y2={0}
+          stroke="white"
+          strokeWidth={10}
+        />
+      </mask>
       <line
+        mask="url(#divider-reveal)"
         x1={nucleusRadius}
         y1={0}
         x2={-(outermostRing ?? nucleusRadius)}
